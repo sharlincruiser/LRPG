@@ -1,0 +1,46 @@
+KEYWORDS = fn else if and or not
+SINGLE = ( ) , { } [ ] = > < ~ ! .
+CLASS = STR FLOAT NUM ID
+
+S' ::= S
+S ::= sentence S
+    | sentence
+sentence ::= eval | func
+eval_sentence ::= eval
+                | eval eval_sentence
+
+eval ::= ifBlock `{afterIf}`
+       | Val
+       | assign
+Val ::= ID
+      | STR
+      | FLOAT
+      | NUM
+      | call
+ifBlock ::= if ( bool_list ) thenBlock `{reduceIf}`
+bool_list ::= bool lOp bool_list `{*}`
+            | ( bool_list )
+            | ulOp bool_list
+            | bool
+bool ::= Val
+lOp ::= and
+      | or
+      | =
+ulOp ::= not
+thenBlock ::= block
+            | block elseBlock
+elseBlock ::= else block
+            | else ifBlock
+block ::= { `{evalBegin}` eval_sentence }
+call ::= ID ( arglist )
+       | ID ( )
+arglist ::= Val
+          | Val , arglist
+
+func ::= fnDef block
+fnDef ::= fn ID ( nameList )
+        | fn ID ( )
+nameList ::= ID
+           | ID , nameList
+assign ::= ID = Val
+         | ID = ifBlock

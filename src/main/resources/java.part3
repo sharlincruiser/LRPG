@@ -1,0 +1,4 @@
+        return tmp;
+    }
+    
+    static String[] buildReduceSymList() {

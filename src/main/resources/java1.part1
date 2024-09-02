@@ -1,0 +1,40 @@
+);
+
+    
+    public static boolean isIdSym(char sym) {
+        return '_' == sym 
+            || (sym >= 'a' && sym <= 'z')
+            || (sym >= 'A' && sym <= 'Z')
+            || (sym >= 'А' && sym <= 'я') // кирилица
+            || (sym >= '0' && sym <= '9');
+    }
+
+    public static boolean isLetter(char sym) {
+        return (sym >= 'a' && sym <= 'z') || (sym >= 'A' && sym <= 'Z');
+    }
+
+    public static boolean isNum(char sym) {
+        return sym >= '0' && sym <= '9';
+    }
+    
+    public static boolean isIgnore(char sym) {
+        return ' ' == sym || '\t' == sym || '\n' == sym;
+    }
+
+    public static Type tokenType(char cSym) {
+        if(isNum(cSym)){
+            return Type.NUM;
+        } else if(isIdSym(cSym)){
+            return Type.ID;
+        } else if('\'' == cSym) {
+            return Type.STR;
+        } else if('<' == cSym) {
+            return Type.CID;
+        } else if(single.contains(cSym)) {
+            return Type.SIGN;
+        }
+        return null;
+    }
+
+    static Set<String> buildKeywords() {
+        return new HashSet<>(Arrays.asList(        

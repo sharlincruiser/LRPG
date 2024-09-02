@@ -1,0 +1,18 @@
+KEYWORDS = and or not
+SINGLE = ( ) , = > < ~ ! .
+CLASS = STR FLOAT NUM ID
+
+S' ::= sentence
+
+sentence ::= sentence logic sentence
+           | ( sentence )
+           | Val
+           
+logic ::= and
+        | or
+        | =
+        | not
+Val ::= ID
+      | STR
+      | FLOAT
+      | NUM

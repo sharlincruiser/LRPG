@@ -1,0 +1,21 @@
+KEYWORDS = else if and or not
+SINGLE = ( ) , = > < ~ ! .
+CLASS = STR FLOAT NUM ID
+
+ifBlock ::= if ( bool_list ) thenBlock
+bool_list ::= bool_list lOp Val
+            | ( bool_list )
+            | ulOp bool_list
+            | bool
+lOp ::= and
+      | or
+      | =
+ulOp ::= not
+thenBlock ::= block
+            | block elseBlock
+elseBlock ::= else block
+            | else ifBlock
+Val ::= ID
+      | STR
+      | FLOAT
+      | NUM
