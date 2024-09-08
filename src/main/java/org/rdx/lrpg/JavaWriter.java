@@ -101,6 +101,10 @@ public class JavaWriter {
             if(tCount > maxPartSize) {
                 int parts = tCount / maxPartSize;
                 int linesPerFunc = ord.size() / parts;
+                if(parts * maxPartSize < tCount) {
+                    parts++;
+                }
+                
                 for(int i = 0; i < parts; i++) {
                     bw.write(String.format("        buildLrTable%d(t);\n", i));
                 }
@@ -116,6 +120,7 @@ public class JavaWriter {
                     if(partCount == linesPerFunc) {
                         bw.write("    }\n");
                         bw.write(String.format("    static void buildLrTable%d(T[][] t) {\n", part++));
+                        partCount=0;
                     }
                 }
                 

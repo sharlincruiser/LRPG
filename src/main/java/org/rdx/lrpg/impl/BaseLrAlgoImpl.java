@@ -57,12 +57,8 @@ public abstract class BaseLrAlgoImpl implements Algo {
         if(newItems.isEmpty()) {
             return src;
         }
-        for(Lr1Item i : src) { // else we get infiniti loop during generation
-            if(newItems.contains(i)) {
-                newItems.remove(i);
-            }
-        }
-        
+        newItems.removeAll(src);
+        Log.debug(String.format("Rcall closure with %s", newItems.toString()));
         src.addAll(this.closure(newItems));
         return src;
     }
