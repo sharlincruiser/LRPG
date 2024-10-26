@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 
 public class JavaWriter {
     public static String pack = "org.test";
-    private static int maxPartSize = 6000;
+    private static int maxPartSize = 5000;
     
     private static String row2str(List<Trn> row) {
         StringBuilder sb = new StringBuilder("new T[] {");

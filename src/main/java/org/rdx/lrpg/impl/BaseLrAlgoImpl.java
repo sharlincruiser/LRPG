@@ -44,25 +44,41 @@ public abstract class BaseLrAlgoImpl implements Algo {
     }
     
     Set<Lr1Item> closure(Set<Lr1Item> src) {
+        Set<Lr1Item> newItems = src;
+
+        while(true) {
+            newItems = this.closureSingle(newItems);
+            newItems.removeAll(src);
+            if(newItems.isEmpty()) {
+                return src;
+            }
+            if(Log.trace) {
+                List<String> tmp = newItems.stream()
+                    .map(Lr1Item::toString)
+                    .collect(Collectors.toList());
+                Log.trace(
+                    String.format(
+                        "\nRcall closure with %s",
+                        String.join(";", tmp)));
+            }
+            src.addAll(newItems);
+        }
+    }
+
+    private Set<Lr1Item> closureSingle(Set<Lr1Item> src) {
         if(null == src || src.isEmpty()) {
             return Collections.emptySet();
         }
-     
+         
         final Set<Lr1Item> newItems = new HashSet<>();
         for(Lr1Item i : src) {
             this.grammar.getBnf().stream()
                 .filter(x -> x.isReduceTo(i.getPoint()))
                 .forEach(x -> buildFollowed(x, i, newItems));
         }
-        if(newItems.isEmpty()) {
-            return src;
-        }
-        newItems.removeAll(src);
-        Log.debug(String.format("Rcall closure with %s", newItems.toString()));
-        src.addAll(this.closure(newItems));
-        return src;
+        return newItems;
     }
-
+    
     Set<Lr1Item> goTo(Set<Lr1Item> src, String sym) {
         return closure(src.stream()
                        .filter(x -> sym.equals(x.getPoint()))
@@ -254,6 +270,20 @@ public abstract class BaseLrAlgoImpl implements Algo {
                                   key, i, rGrm, newGrm));
                 return false; //keep reduce
             }
+        }
+        if(TrnType.SHIFT == oldT.getType() && TrnType.REDUCE == newT.getType()) {
+            if(OpPriority.S == newT.getPriority()) {
+                // priority shift over reduce
+                Log.warn(
+                    String.format("Action conflict '%s:%d oldT=%s new=%s'. Resolve as shift",
+                                  key, i, rGrm, newGrm));
+                return false; //keep shift
+            }
+            //reduce priority over shift
+            Log.warn(
+                String.format("Action conflict '%s:%d oldT=%s new=%s'. Resolve as reduce",
+                              key, i, rGrm, newGrm));
+            return true; //overwrite shift by reduce
         }
         
         Log.error(

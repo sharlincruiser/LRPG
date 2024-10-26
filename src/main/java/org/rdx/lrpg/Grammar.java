@@ -356,10 +356,14 @@ public class Grammar {
              BufferedReader reader = new BufferedReader(isr)) {
             String ln = reader.readLine();
             while(null != ln) {
-                if(ln.trim().isEmpty()) {
+                int startComment = ln.indexOf("##");
+                if(ln.trim().isEmpty() || 0 == startComment) { // first ## comment line
                     ln = reader.readLine();
                     lineConunter++;
                     continue;
+                }
+                if(startComment > 0) {
+                    ln = ln.substring(0, startComment);
                 }
                 
                 switch(mode) {
