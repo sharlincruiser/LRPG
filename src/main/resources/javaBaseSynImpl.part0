@@ -24,6 +24,59 @@ public abstract class BaseSynImpl implements Syn {
         this.reduceSymList = SynUtil.buildReduceSymList();
     }
     
+    private String describeTerm(String t) {
+        if(this.parseErrors.containsKey(t)) {
+            return this.parseErrors.get(t);
+        }
+        return String.format("<%s>", t);
+    }
+
+    private String describeError(Lex lex, LrState top, Token current, Token previous) {
+        String symErrAt = current.getValue();
+        int sttErrAt = top.getState();
+        StringBuilder msg = new StringBuilder(lex.describeState()).append(" : ");
+        if("$".equals(symErrAt)) {
+            return msg.append("Unexpected end of stream").toString();
+        }
+
+        final Set<Integer> termPos = new HashSet<>();
+        
+        for(int i = 0; i < this.gsIndex.get("$").intValue(); i++) {
+            if(null != this.lrTable[i][sttErrAt]) {
+                termPos.add(Integer.valueOf(i));
+            }
+        }
+        List<String> terms = this.gsIndex.entrySet().stream()
+            .filter(e -> termPos.contains(e.getValue()))
+            .map(Map.Entry<String, Integer>::getKey)
+            .map(this::describeTerm)
+            .collect(Collectors.toList());
+        String prevGrams = null;
+        if(null != previous) {
+            prevGrams = this.describeTerm(previous.getGrammarSymbol());
+        }
+        return msg.append("after '")
+            .append(prevGrams)
+            .append("' wait for '")
+            .append(String.join("' or '", terms))
+            .append("' but '")
+            .append(this.describeTerm(current.getGrammarSymbol()))
+            .append("' found")
+            .toString();
+    }
+
+    private String stackAsStr() {
+        StringBuilder tmp = new StringBuilder();
+        for(Iterator<LrState> r = this.stack.descendingIterator(); r.hasNext();) {
+            LrState s = r.next();
+            if(tmp.length() > 0) {
+                tmp.append(", ");
+            }
+            tmp.append(s.getState());
+        }
+        return tmp.toString();
+    }
+    
     @Override
     public List<String> getMessages() {
         return this.message;
@@ -36,11 +89,136 @@ public abstract class BaseSynImpl implements Syn {
     
     @Override
     public boolean parse(Lex lex) {
-        //TODO
+        this.cleanup();
+        return this.parse(lex, false);
     }
 
     @Override
     public boolean compile(Lex lex) {
-        //TODO
+        this.cleanup();
+        return this.parse(lex, true);
+    }
+
+    private boolean parse(Lex lex, boolean compile) {
+        if(null == lex || !lex.hasNext()) {
+            this.addMessage("Empty stream");
+            return false;
+        }
+
+        this.message.clear();
+        this.stack.clear();
+        this.stack.push(LrState.BOTTOM);
+        
+        Token n = lex.next();
+        Token prev = null;
+        while(true) {
+            LrState cState = this.stack.peekFirst();
+
+            if(ru.fzlab.afd.mapping.parser.Compiler.verboseL2) {
+                if(null == n) {
+                    LOG.info("stack [{}] End of stream", this.stackAsStr());
+                } else {
+                    LOG.info("stack [{}] in={}:{}", this.stackAsStr(), n.getValue(), n.getType().name());
+                }
+            }
+            Integer inSy = this.gsIndex.get(n.getGrammarSymbol());
+            if(null == inSy) {
+                this.dumpStack();
+                this.addMessage(this.describeError(lex, cState, n, prev));
+                return false;
+            }
+            T newState = lrTable[inSy.intValue()][cState.getState()];
+
+            if(null == newState) { // TODO restore
+                this.dumpStack();
+                this.addMessage(this.describeError(lex, cState, n, prev));
+                return false;
+            }
+
+            if(TransitionType.SHIFT == newState.getType()) {
+                if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+                    LOG.info("S[{},{}]", newState.getValue(), n.getValue());
+                }
+
+                LrState newTop = LrState.term(newState.getValue(), n.getValue()); 
+                this.stack.push(newTop);
+                if(newState.getTranslationName() != null && compile) {
+                    if(!this.atShift(newTop, newState.getTranslationName())) {
+                        this.addMessage(lex.describeState());
+                        return false;
+                    }
+                }
+
+                if(lex.hasNext()) {
+                    prev = n;
+                }
+                n = lex.next();
+                if(lex.hasError()) {
+                    this.addMessage(lex.describeState());
+                    return false;
+                }
+                
+            } else if(TransitionType.REDUCE == newState.getType()) {
+                int reduceNum = newState.getValue();
+                String rdcSym = this.reduceSymList[reduceNum];
+
+                LrState[] body = this.reduceNth(reduceNum);
+
+                if(newState.getTranslationName() != null && compile) {
+                    if(!this.atReduce(body, newState.getTranslationName())) {
+                        this.addMessage(lex.describeState());
+                        return false;
+                    }
+                }
+                
+                cState = this.stack.peekFirst();
+                inSy = this.gsIndex.get(rdcSym);
+
+                newState = lrTable[inSy.intValue()][cState.getState()];
+                if(null == newState) { 
+                    if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+                        LOG.info("cState={} inSy={}", cState.getState(), inSy);
+                        this.dumpStack();
+                    }
+                    this.addMessage(this.describeError(lex, cState, n, prev));
+                    //this.restoreState();
+                    //continue;
+                    return false;
+                }
+                this.stack.push(LrState.nTerm(newState.getValue(), rdcSym));
+                
+            } else if(TransitionType.ACCEPT == newState.getType()) {
+                if(this.validateResult()) {
+                    this.addMessage("Ok");
+                    return true;
+                } else {
+                    this.addMessage("fail");
+                    return false;
+                }
+            }
+        }
+    }
+    
+    private LrState[] reduceNth(int reduceNum) {
+        LrState[] body= this.popN(this.reduceSizeList[reduceNum]);
+        String reduceTo = this.reduceSymList[reduceNum];
+
+        if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+            LOG.info("R[{}]: {} -> {}",
+                     String.valueOf(reduceNum),
+                     reduceTo,
+                     String.join(" ",
+                                 Arrays.stream(body)
+                                 .map(LrState::getSymbol)
+                                 .collect(Collectors.toList())));
+        }
+        return body;
+    }
+
+    private void dumpStack() {
+        LOG.info("Stack: ");
+        for(LrState lr : this.stack) {
+            LOG.info("    {}", lr.toString());
+        }
     }
 }

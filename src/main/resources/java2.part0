@@ -30,5 +30,8 @@ public class Translator extends BaseSynImpl {
         }
        return this.sdtList.get(translationName).call(body);
     }
+
+    protected void cleanup() {
+    }
     
     private Map<String, SDTFunc> buildSDT() {

@@ -86,7 +86,7 @@ public class JavaWriter {
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
             bw.write(
-                String.format("package %s;\n\nimport %s.T;\n",
+                String.format("package %s.impl;\n\nimport %s.T;\n",
                               pack,
                               pack.substring(0, pack.length())));
             
@@ -99,11 +99,8 @@ public class JavaWriter {
                               table.getOrder().size(),
                               table.getSize()));
             if(tCount > maxPartSize) {
-                int parts = tCount / maxPartSize;
-                int linesPerFunc = ord.size() / parts;
-                if(parts * maxPartSize < tCount) {
-                    parts++;
-                }
+                int parts = tCount / maxPartSize + 1;
+                int linesPerFunc = ord.size() / parts + 1;
                 
                 for(int i = 0; i < parts; i++) {
                     bw.write(String.format("        buildLrTable%d(t);\n", i));
@@ -113,15 +110,15 @@ public class JavaWriter {
                 int partCount = 0;
                 bw.write(String.format("    static void buildLrTable%d(T[][] t) {\n", part++));
                 for(int i = 0; i < ord.size(); i++) {
-                    String key = ord.get(i);
-                    bw.write(String.format("        t[%d] = ", i));
-                    bw.write(row2str(table.getTable().get(key)));
-                    partCount++;
                     if(partCount == linesPerFunc) {
                         bw.write("    }\n");
                         bw.write(String.format("    static void buildLrTable%d(T[][] t) {\n", part++));
                         partCount=0;
                     }
+                    String key = ord.get(i);
+                    bw.write(String.format("        t[%d] = ", i));
+                    bw.write(row2str(table.getTable().get(key)));
+                    partCount++;
                 }
                 
             } else {
@@ -192,7 +189,7 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
-            bw.write(String.format("package %s;\n",pack));
+            bw.write(String.format("package %s.impl;\n",pack));
             WriterUtil.writeFile2File("java1.part0", bw);
             bw.write(
                 String.format("        Arrays.asList('%s')",
