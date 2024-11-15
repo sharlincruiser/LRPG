@@ -1,20 +1,20 @@
 public class T {
-    private static final T ACCEPT = new T(TransitionType.ACCEPT, -1, null);
+    private static final T ACCEPT = new T(TransitionType.ACCEPT, -1, -1);
 
-    public static T S(int n, String tn) {
+    public static T S(int n, int tn) {
         return new T(TransitionType.SHIFT, n, tn);
     }
-    public static T R(int n, String tn) {
+    public static T R(int n, int tn) {
         return new T(TransitionType.REDUCE, n, tn);
     }
     public static T S(int n) {
-        return new T(TransitionType.SHIFT, n, null);
+        return new T(TransitionType.SHIFT, n, -1);
     }
     public static T R(int n) {
-        return new T(TransitionType.REDUCE, n, null);
+        return new T(TransitionType.REDUCE, n, -1);
     }
     public static T G(int n) {
-        return new T(TransitionType.GO, n, null);
+        return new T(TransitionType.GO, n, -1);
     }
     public static T A() {
         return ACCEPT;
@@ -22,10 +22,10 @@ public class T {
     
     private final TransitionType type;
     private final int value;
-    private final String translationName;
+    private final int translation;
 
-    public String getTranslationName() {
-        return this.translationName;
+    public int getTranslation() {
+        return this.translation;
     }
 
     public TransitionType getType() {
@@ -36,9 +36,9 @@ public class T {
         return this.value;
     }
 
-    private T(TransitionType type,int value, String translationName) {
+    private T(TransitionType type,int value, int translation) {
         this.type = type;
         this.value = value;
-        this.translationName = translationName;
+        this.translation = translation;
     }
 }

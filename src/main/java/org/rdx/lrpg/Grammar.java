@@ -13,6 +13,7 @@ public class Grammar {
     private final Set<String> sClass;
     private final Map<String, String> comments;
     private final Map<String, String> code;
+    private final Map<String, Integer> codeIndex;
     private final boolean annotated;
   
     private Grammar(Builder builder) {
@@ -24,9 +25,24 @@ public class Grammar {
         this.sClass = Collections.unmodifiableSet(builder.sClass);
         this.comments = Collections.unmodifiableMap(builder.comments);
         this.code = Collections.unmodifiableMap(builder.code);
+        this.codeIndex = Collections.unmodifiableMap(builder.codeIndex);
         this.annotated = hasAnnotation(this.bnf);
     }
 
+    public Integer getSdtIndex(String name) {
+        if(!this.codeIndex.containsKey(name)) {
+            return Integer.valueOf(-1);
+        }
+        return this.codeIndex.get(name);
+    }
+    
+    public void genNewTranslation(String name) {
+        if(!this.code.containsKey(name)) {
+            this.code.put(name, "");
+            this.codeIndex.put(name, Integer.valueOf(this.codeIndex.size()));
+        }
+    }
+    
     public String getComment(String key) {
         return this.comments.get(key);
     }
@@ -58,6 +74,7 @@ public class Grammar {
         private Set<String> sClass = new HashSet<>();
         private Map<String, String> comments = new HashMap<>();
         private Map<String, String> code = new HashMap<>();
+        private Map<String, Integer> codeIndex = new HashMap<>();
 
         public void addComment(String key, String value) {
             if(this.comments.containsKey(key)) {
@@ -108,6 +125,10 @@ public class Grammar {
                         this.terms.add(def);
                     }
                 }
+            }
+            int index = 0;
+            for(String sdtName : this.code.keySet()) {
+                this.codeIndex.put(sdtName, Integer.valueOf(index++));
             }
             
             Grammar ng = new Grammar(this);
@@ -285,7 +306,6 @@ public class Grammar {
             }
         }
 
-        String[] rst = new String[3];
         Map<String, Boolean> codeUsageCount = new HashMap<>();
         for(String key : this.code.keySet()) {
             codeUsageCount.put(key, Boolean.FALSE);
@@ -295,14 +315,10 @@ public class Grammar {
             if(null != bi.getSdtBinding()) {
                 for(List<String> bindings : bi.getSdtBinding().values()) {
                     for(String bnd : bindings) {
-                        Arrays.fill(rst, null);
-                        if(WriterUtil.extractNCC(bnd, rst) == null) {
-                            continue;
-                        }
-                        if(null != rst[1]) {
-                            codeUsage.add(rst[1]);
-                            if(codeUsageCount.containsKey(rst[1])) {
-                                codeUsageCount.put(rst[1], Boolean.TRUE);
+                        if(null != bnd) {
+                            codeUsage.add(bnd);
+                            if(codeUsageCount.containsKey(bnd)) {
+                                codeUsageCount.put(bnd, Boolean.TRUE);
                             }
                         }
                     }
@@ -310,12 +326,9 @@ public class Grammar {
             }
             String rbnd = bi.getReduceSdtBinding();
             if(null != rbnd) {
-                Arrays.fill(rst, null);
-                if(null != rbnd && WriterUtil.extractNCC(rbnd, rst) != null) {
-                    codeUsage.add(rst[1]);
-                    if(codeUsageCount.containsKey(rst[1])) {
-                        codeUsageCount.put(rst[1], Boolean.TRUE);
-                    }
+                codeUsage.add(rbnd);
+                if(codeUsageCount.containsKey(rbnd)) {
+                    codeUsageCount.put(rbnd, Boolean.TRUE);
                 }
             }
         }

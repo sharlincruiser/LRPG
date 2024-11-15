@@ -7,7 +7,7 @@ public class Translator extends BaseSynImpl {
     private static final Logger LOG = LoggerFactory.getLogger(Translator.class);
 
     private final LrState[] tmp = new LrState[1];
-    private final Map<String, SDTFunc> sdtList;
+    private final SDTFunc[] sdtList;
     
     public Translator() {
         super();
@@ -15,23 +15,23 @@ public class Translator extends BaseSynImpl {
     }
 
     @Override
-    protected boolean atShift(LrState prev, String translationName) {
+    protected boolean atShift(LrState prev, int translation) {
         if(!this.sdtList.containsKey(translationName)) {
             return false;
         }
         this.tmp[0] = prev;
-        return this.sdtList.get(translationName).call(this.tmp);
+        return this.sdtList[translationName].call(this.tmp);
     }
 
     @Override
-    protected boolean atReduce(LrState[] body, String translationName) {
+    protected boolean atReduce(LrState[] body, int translation) {
        if(!this.sdtList.containsKey(translationName)) {
             return false;
         }
-       return this.sdtList.get(translationName).call(body);
+       return this.sdtList[translationName].call(body);
     }
 
     protected void cleanup() {
     }
     
-    private Map<String, SDTFunc> buildSDT() {
+    private SDTFunc[] buildSDT() {

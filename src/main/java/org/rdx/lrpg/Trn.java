@@ -59,17 +59,13 @@ public class Trn {
         return this.type.name() + String.valueOf(this.value);
     }
 
-    public String toGen() {
-        String sdt = "";
-        if(null != this.sdtName) {
-            String[] splitted = this.sdtName.split(":");
-            sdt = ", \"" + splitted[0] + "\"";
-        }
+    public String toGen(Integer sdt) {
+
         if(TrnType.SHIFT == this.type) {
-            return String.format("T.S(%d%s)", this.value, sdt);
+            return String.format("T.S(%d,%d)", this.value, sdt);
             
         } else if(TrnType.REDUCE == this.type) {
-            return String.format("T.R(%d%s)", this.value, sdt);
+            return String.format("T.R(%d,%d)", this.value, sdt);
             
         } else if(TrnType.GO == this.type) {
             return String.format("T.G(%d)", this.value);

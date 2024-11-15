@@ -29,11 +29,9 @@ public class Lr1AlgoImpl extends BaseLrAlgoImpl {
                         int prodIndex = this.grammar.indexOf(every.getReduceTo(),
                                                              every.getCore());
                         String translationName =  every.reduceTranslationName();
-                        if(this.needGenerateReduceName(translationName)) {
-                            translationName = this.replaceTranslationName(
-                                translationName,
-                                new StringBuilder("reduceN").append(prodIndex))
-                                .toString();
+                        if(this.flags.isForcePtng() && null == translationName) {
+                            translationName = "reduceN" + prodIndex;
+                            this.grammar.genNewTranslation(translationName);
                         }
                         table.set(every.getLookahead(), i, Trn.reduce(prodIndex, translationName));
                     }
@@ -61,12 +59,6 @@ public class Lr1AlgoImpl extends BaseLrAlgoImpl {
                 Trn tmp = null;
                 if(this.grammar.getTerms().contains(key)) {
                     String translationName =  this.validateAndGetTranslation(srcByPoint);
-                    if(this.needGenerateAnnotationName(translationName)) {
-                        translationName = this.replaceTranslationName(
-                            translationName,
-                            new StringBuilder("atShift").append(i).append("to").append(j))
-                            .toString();
-                    }
                     tmp = Trn.shift(j, translationName, this.getPriority(srcByPoint));
                 } else {
                     tmp = Trn.go(j);

@@ -3,8 +3,8 @@ import java.util.stream.Collectors;
 
 public abstract class BaseSynImpl implements Syn {
 
-    protected abstract boolean atReduce(LrState[] body, String translationName);
-    protected abstract boolean atShift(LrState prev, String translationName);
+    protected abstract boolean atReduce(LrState[] body, int translation);
+    protected abstract boolean atShift(LrState prev, int translation);
     protected abstract void cleanup();
     
     private final LinkedList<LrState> stack = new LinkedList<>();
@@ -16,12 +16,20 @@ public abstract class BaseSynImpl implements Syn {
     
     private List<String> message = new ArrayList<>();
     
-    public BaseSynImpl() { 
+    public BaseSynImpl() { // TODO unmodifiable
         this.parseErrors = SynUtil.buildErrors();
         this.gsIndex = SynUtil.buildGsIndex();
         this.lrTable = SynUtil.buildLrTable();
         this.reduceSizeList = SynUtil.buildReduceSizeList();
         this.reduceSymList = SynUtil.buildReduceSymList();
+    }
+
+    private LrState[] popN(int n) {
+        LrState[] tmp = new LrState[n];
+        for(int x = n - 1; x >= 0; x--) {
+            tmp[x] = this.stack.pop();
+        }
+        return tmp;
     }
     
     private String describeTerm(String t) {
@@ -142,8 +150,8 @@ public abstract class BaseSynImpl implements Syn {
 
                 LrState newTop = LrState.term(newState.getValue(), n.getValue()); 
                 this.stack.push(newTop);
-                if(newState.getTranslationName() != null && compile) {
-                    if(!this.atShift(newTop, newState.getTranslationName())) {
+                if(newState.getTranslation() >= 0 && compile) {
+                    if(!this.atShift(newTop, newState.getTranslation())) {
                         this.addMessage(lex.describeState());
                         return false;
                     }
@@ -164,8 +172,8 @@ public abstract class BaseSynImpl implements Syn {
 
                 LrState[] body = this.reduceNth(reduceNum);
 
-                if(newState.getTranslationName() != null && compile) {
-                    if(!this.atReduce(body, newState.getTranslationName())) {
+                if(newState.getTranslation() >= 0 && compile) {
+                    if(!this.atReduce(body, newState.getTranslation())) {
                         this.addMessage(lex.describeState());
                         return false;
                     }

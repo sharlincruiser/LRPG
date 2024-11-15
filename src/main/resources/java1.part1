@@ -28,7 +28,7 @@
             return Type.ID;
         } else if('\'' == cSym) {
             return Type.STR;
-        } else if('<' == cSym) {
+        } else if('`' == cSym) {
             return Type.CID;
         } else if(single.contains(cSym)) {
             return Type.SIGN;

@@ -8,7 +8,7 @@ public class JavaWriter {
     public static String pack = "org.test";
     private static int maxPartSize = 5000;
     
-    private static String row2str(List<Trn> row) {
+    private static String row2str(List<Trn> row, Grammar gr) {
         StringBuilder sb = new StringBuilder("new T[] {");
         Iterator<Trn> itrn = row.iterator();
         while(itrn.hasNext()) {
@@ -16,7 +16,8 @@ public class JavaWriter {
             if(null == item) {
                 sb.append("null");
             } else {
-                sb.append(item.toGen());
+                Integer i = gr.getSdtIndex(item.getSdtName());
+                sb.append(item.toGen(i));
             }
             if(itrn.hasNext()) {
                 sb.append(",");
@@ -117,7 +118,7 @@ public class JavaWriter {
                     }
                     String key = ord.get(i);
                     bw.write(String.format("        t[%d] = ", i));
-                    bw.write(row2str(table.getTable().get(key)));
+                    bw.write(row2str(table.getTable().get(key), gr));
                     partCount++;
                 }
                 
@@ -125,7 +126,7 @@ public class JavaWriter {
                 for(int i = 0; i < ord.size(); i++) {
                     String key = ord.get(i);
                     bw.write(String.format("        t[%d] = ", i));
-                    bw.write(row2str(table.getTable().get(key)));
+                    bw.write(row2str(table.getTable().get(key), gr));
                 }
             }
             WriterUtil.writeFile2File("java.part1", bw); // gram sym index
@@ -228,7 +229,7 @@ public class JavaWriter {
             WriterUtil.writeFile2File("java2.part0", bw);
             List<BnfItem> bnfList = gr.getBnf();
             bw.write(
-                String.format("        Map<String, SDTFunc> tmp = new HashMap<>(%d);\n",
+                String.format("        SDTFunc[] tmp = new SDTFunc[%d];\n",
                               bnfList.size()));
 
             List<String> order = table.getOrder();
@@ -252,49 +253,29 @@ public class JavaWriter {
             List<String> reordered = new ArrayList<>(translarionWriteOrder.keySet());
             Collections.sort(reordered);
             for(String key : reordered) {
-                String[] def = WriterUtil.extractNCC(key);
                 String comment = translarionWriteOrder.get(key);
-                if(null != def[2]) {
-                    comment = gr.getComment(def[2]);
-                    if(null == comment) { //only dont use Grammar::validate
-                        Log.error(String.format("Comment '%s' not found", def[2]));
-                    }
-                }
                 bw.write(
                     String.format(
-                        "        tmp.put(\"%s\", this::%s);  // %s\n",
-                        def[0],
-                        def[0],
+                        "        tmp[%d] = this::%s;  // %s\n",
+                        gr.getSdtIndex(key),
+                        key,
                         comment));
             }
             bw.write("        return tmp;\n");
             WriterUtil.writeFile2File("java2.part1", bw);
 
             for(String key : reordered) {
-                String[] def = WriterUtil.extractNCC(key);
-                String code = "        return true;";
+                String code = gr.getCode(key);
                 String comment = translarionWriteOrder.get(key);
-                String link = "";
-                if(null != def[1]) {
-                    code = gr.getCode(def[1]);
-                    link = " ##" + def[1];
-                    if(null == comment) { //only dont use Grammar::validate
-                        Log.error(String.format("Code block '%s' not found", def[1]));
-                    }
-                }
-                if(null != def[2]) {
-                    comment = gr.getComment(def[2]);
-                    if(null == comment) { //only dont use Grammar::validate
-                        Log.error(String.format("Comment '%s' not found", def[2]));
-                    }
+                if(null == code) {
+                    code = "        return true;";
                 }
 
                 bw.write(
                     String.format(
-                        "    private boolean %s(LrState[] body) { // %s  %s\n%s\n    }\n",
-                        def[0],
+                        "    private boolean %s(LrState[] body) { // %s\n%s\n    }\n",
+                        key,
                         comment,
-                        link,
                         code));
             }
             
