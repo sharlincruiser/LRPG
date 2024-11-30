@@ -99,13 +99,15 @@ public class Lr1Item {
         if(!this.sdtBinding.containsKey(pointSym)) {
             return null;
         }
-        List<String> translationNames = this.sdtBinding.get(pointSym);
+
         int pointIndex = 0;
         for(int i = fromPoint - 1; i >= 0; i--) {
             if(pointSym.equals(this.currentPoint(i))) {
                 pointIndex++;
             }
         }
+        
+        List<String> translationNames = this.sdtBinding.get(pointSym);
         if(pointIndex >= translationNames.size()) {
             return null;
             //Log.debug(translationNames.toString());
@@ -220,6 +222,32 @@ public class Lr1Item {
             sb.append("·");
         }
         return sb.append(", ").append(this.lookahead).toString();
+    }
+
+    public String toHtmlString() {
+        StringBuilder sb = new StringBuilder(this.reduceTo).append(" -> ");
+        for(int i = 0; i < this.core.size(); i++) {
+            if(i > 0) {
+                sb.append(" ");
+            }
+            if(this.point == i) {
+                sb.append("·");
+            }
+            
+            sb.append(this.core.get(i));
+            String pointTr = this.fromPointTranslationName(i);
+            if(null != pointTr) {
+                sb.append(" <b>"+pointTr+"</b> ");
+            }
+        }
+        if(this.point == this.core.size()) {
+            sb.append("·");
+        }
+        sb.append(", ").append(this.lookahead);
+        if(null != this.reduceSdtBinding) {
+            sb.append(" <b>"+this.reduceSdtBinding+"</b> ");
+        }
+        return sb.toString();
     }
 
     public String getSlrString() {

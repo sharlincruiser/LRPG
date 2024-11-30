@@ -182,7 +182,7 @@ public abstract class BaseSynImpl implements Syn {
                 cState = this.stack.peekFirst();
                 inSy = this.gsIndex.get(rdcSym);
 
-                newState = lrTable[inSy.intValue()][cState.getState()];
+                newState = lrTable[inSy.intValue()][cState.getState()]; // GO
                 if(null == newState) { 
                     if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
                         LOG.info("cState={} inSy={}", cState.getState(), inSy);
@@ -192,6 +192,12 @@ public abstract class BaseSynImpl implements Syn {
                     //this.restoreState();
                     //continue;
                     return false;
+                }
+                if(newState.getTranslation() >= 0 && compile) {
+                    if(!this.atReduce(body, newState.getTranslation())) {
+                        this.addMessage(lex.describeState());
+                        return false;
+                    }
                 }
                 this.stack.push(LrState.nTerm(newState.getValue(), rdcSym));
                 

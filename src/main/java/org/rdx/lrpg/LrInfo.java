@@ -54,9 +54,9 @@ public class LrInfo {
         w.write("<p><dl>\n");
         for(int i = 0; i < lr1set.size(); i++) {
             Set<Lr1Item> s = lr1set.get(i);
-            w.write(String.format("<dt>I%d:</dt>\n", i));
+            w.write(String.format("<dt><h3>I%d:</h3></dt>\n", i));
             for(Lr1Item lr : s) {
-                w.write(String.format("<dd>%s</dd>", lr.toString()));
+                w.write(String.format("<dd style=\"font-family: 'Courier New', monospace;\">%s</dd>\n", lr.toHtmlString()));
             }
         }
         w.write("</dl></p>\n");

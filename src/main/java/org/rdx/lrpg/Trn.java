@@ -12,8 +12,8 @@ public class Trn {
     public static Trn reduce(int n, String sdt) {
         return new Trn(TrnType.REDUCE, n, sdt);
     }
-    public static Trn go(int n) {
-        return new Trn(TrnType.GO, n, null);
+    public static Trn go(int n, String sdt) {
+        return new Trn(TrnType.GO, n, sdt);
     }
     public static Trn error() {
         return ERROR;
@@ -68,7 +68,7 @@ public class Trn {
             return String.format("T.R(%d,%d)", this.value, sdt);
             
         } else if(TrnType.GO == this.type) {
-            return String.format("T.G(%d)", this.value);
+            return String.format("T.G(%d,%d)", this.value, sdt);
             
         } else if(TrnType.ACCEPT == this.type) {
             return "T.A()";

@@ -57,11 +57,11 @@ public class Lr1AlgoImpl extends BaseLrAlgoImpl {
                 }
                 Trn old = table.get(key, i);
                 Trn tmp = null;
+                String translationName =  this.validateAndGetTranslation(srcByPoint);
                 if(this.grammar.getTerms().contains(key)) {
-                    String translationName =  this.validateAndGetTranslation(srcByPoint);
                     tmp = Trn.shift(j, translationName, this.getPriority(srcByPoint));
                 } else {
-                    tmp = Trn.go(j);
+                    tmp = Trn.go(j, translationName);
                 }
                 if(this.validateTransitionConfilct(old, tmp, key, i)) {
                     table.set(key, i, tmp);
