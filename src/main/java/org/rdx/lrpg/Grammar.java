@@ -11,7 +11,6 @@ public class Grammar {
     private final Set<String> kws;
     private final Set<String> singleSign;
     private final Set<String> sClass;
-    private final Map<String, String> comments;
     private final Map<String, String> code;
     private final Map<String, Integer> codeIndex;
     private final boolean annotated;
@@ -23,7 +22,6 @@ public class Grammar {
         this.kws = Collections.unmodifiableSet(builder.kws);
         this.singleSign = Collections.unmodifiableSet(builder.singleSign);
         this.sClass = Collections.unmodifiableSet(builder.sClass);
-        this.comments = Collections.unmodifiableMap(builder.comments);
         this.code = Collections.unmodifiableMap(builder.code);
         this.codeIndex = Collections.unmodifiableMap(builder.codeIndex);
         this.annotated = hasAnnotation(this.bnf);
@@ -43,10 +41,6 @@ public class Grammar {
         }
     }
     
-    public String getComment(String key) {
-        return this.comments.get(key);
-    }
-
     public String getCode(String key) {
         return this.code.get(key);
     }
@@ -72,17 +66,8 @@ public class Grammar {
         private Set<String> kws = new HashSet<>();
         private Set<String> singleSign = new HashSet<>();
         private Set<String> sClass = new HashSet<>();
-        private Map<String, String> comments = new HashMap<>();
         private Map<String, String> code = new HashMap<>();
         private Map<String, Integer> codeIndex = new HashMap<>();
-
-        public void addComment(String key, String value) {
-            if(this.comments.containsKey(key)) {
-                Log.error(String.format("Duplicate comment label name %s", key));
-                return;
-            }
-            this.comments.put(key, value);
-        }
 
         public void addCode(String key, String value) {
             if(this.code.containsKey(key)) {
@@ -384,12 +369,6 @@ public class Grammar {
                     if(ln.startsWith("~code:")) {
                         mode = GScanMode.CODE;
                         codeName = ln.substring(6).trim();
-                        break;
-                    } else if(ln.startsWith("~comment:")) {
-                        int nameEnd = ln.indexOf(" ", 9);
-                        String name = ln.substring(9, nameEnd);
-                        String value = ln.substring(nameEnd);
-                        bld.addComment(name, value);
                         break;
                     }
                     

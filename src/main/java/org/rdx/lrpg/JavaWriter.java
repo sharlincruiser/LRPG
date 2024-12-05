@@ -170,8 +170,15 @@ public class JavaWriter {
                 }
             }
             WriterUtil.writeFile2File("java.part5", bw);
-           
-
+            // запись таблицы восстановления состояния
+            // Map<String, Set<String>> restoreTable = buildRestoreTable(gr, table);
+            // for(Map.Entry<String, Set<String>> item : restoreTable.entrySet()) {
+            //     bw.write(
+            //         String.format("        tmp.put(\"%s\", new HashSet<String>(Arrays.asList(\"%s\"));\n",
+            //                       item.getKey(),
+            //                       String.join("\", \"",item.getValue())));
+            // }
+            WriterUtil.writeFile2File("java.part6", bw);
         } catch(Exception exc) {
             exc.printStackTrace();
         }
@@ -253,29 +260,25 @@ public class JavaWriter {
             List<String> reordered = new ArrayList<>(translarionWriteOrder.keySet());
             Collections.sort(reordered);
             for(String key : reordered) {
-                String comment = translarionWriteOrder.get(key);
                 bw.write(
                     String.format(
-                        "        tmp[%d] = this::%s;  // %s\n",
+                        "        tmp[%d] = this::%s;\n",
                         gr.getSdtIndex(key),
-                        key,
-                        comment));
+                        key));
             }
             bw.write("        return tmp;\n");
             WriterUtil.writeFile2File("java2.part1", bw);
 
             for(String key : reordered) {
                 String code = gr.getCode(key);
-                String comment = translarionWriteOrder.get(key);
                 if(null == code) {
                     code = "        return true;";
                 }
 
                 bw.write(
                     String.format(
-                        "    private boolean %s(LrState[] body) { // %s\n%s\n    }\n",
+                        "    private boolean %s(LrState[] body) {\n%s\n    }\n",
                         key,
-                        comment,
                         code));
             }
             
@@ -284,5 +287,29 @@ public class JavaWriter {
         } catch(Exception exc) {
             exc.printStackTrace();
         }
+    }
+
+    private static Map<String, Set<String>> buildRestoreTable(Grammar gr, LR1Table lrt) {
+        Map<String, Set<String>> tmp = new HashMap<>();
+        Map<String, List<Trn>> tbl = lrt.getTable();
+        for(String nt : gr.getNonTerm()) {
+            // if(gr.isStart(nt)) {
+            //     continue;
+            // }
+            List<Trn> row = tbl.get(nt);
+            tmp.put(nt, new HashSet<>());
+            for(Trn t : row) {
+                if(null != t && t.getType() == TrnType.GO) {
+                    int gopos = t.getValue();
+                    for(String term : tbl.keySet()) {
+                        Trn pos = tbl.get(term).get(gopos);
+                        if(null != pos && pos.getType() == TrnType.SHIFT) {
+                            tmp.get(nt).add(term);
+                        }
+                    }
+                }
+            }
+        }
+        return tmp;
     }
 }
