@@ -1,11 +1,15 @@
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
+//not thread safe
 public abstract class BaseSynImpl implements Syn {
 
     protected abstract boolean atReduce(LrState[] body, int translation);
     protected abstract boolean atShift(LrState prev, int translation);
     protected abstract void cleanup();
+    protected abstract boolean validateResult();
     
     private final LinkedList<LrState> stack = new LinkedList<>();
     private final Map<String, String> parseErrors;
@@ -13,6 +17,7 @@ public abstract class BaseSynImpl implements Syn {
     private final T[][] lrTable;
     private final int[] reduceSizeList; //sizes of reduce
     private final String[] reduceSymList; //symbol reduce to
+    private final Map<String, ErrorHandler> errorHandlerTable;
     
     private List<String> message = new ArrayList<>();
     
@@ -22,6 +27,14 @@ public abstract class BaseSynImpl implements Syn {
         this.lrTable = SynUtil.buildLrTable();
         this.reduceSizeList = SynUtil.buildReduceSizeList();
         this.reduceSymList = SynUtil.buildReduceSymList();
+        this.errorHandlerTable = this.buildErrorHandlerTable();
+    }
+
+    // не стоит тут ничего делать до устаканивания синтаксиса.
+    private Map<String, ErrorHandler> buildErrorHandlerTable() {
+        Map<String, ErrorHandler> tmp = new HashMap<>();
+        // todo
+        return tmp;
     }
 
     private LrState[] popN(int n) {
@@ -85,6 +98,10 @@ public abstract class BaseSynImpl implements Syn {
         return tmp.toString();
     }
     
+    private ErrorHandler getRestorePhrase(String key) {
+        return this.errorHandlerTable.get(key);
+    }
+    
     @Override
     public List<String> getMessages() {
         return this.message;
@@ -137,10 +154,12 @@ public abstract class BaseSynImpl implements Syn {
             }
             T newState = lrTable[inSy.intValue()][cState.getState()];
 
-            if(null == newState) { // TODO restore
-                this.dumpStack();
-                this.addMessage(this.describeError(lex, cState, n, prev));
-                return false;
+            if(null == newState) {
+                n = this.restoreState(lex, cState, n, prev);
+                if(Token.EOS == n) {
+                    return false;
+                }
+                continue;
             }
 
             if(TransitionType.SHIFT == newState.getType()) {
@@ -152,8 +171,9 @@ public abstract class BaseSynImpl implements Syn {
                 this.stack.push(newTop);
                 if(newState.getTranslation() >= 0 && compile) {
                     if(!this.atShift(newTop, newState.getTranslation())) {
-                        this.addMessage(lex.describeState());
-                        return false;
+                        prev = n;
+                        n = this.restoreState(lex, cState, n, prev);
+                        continue;
                     }
                 }
 
@@ -174,8 +194,8 @@ public abstract class BaseSynImpl implements Syn {
 
                 if(newState.getTranslation() >= 0 && compile) {
                     if(!this.atReduce(body, newState.getTranslation())) {
-                        this.addMessage(lex.describeState());
-                        return false;
+                        n = this.restoreState(lex, cState, n, prev);
+                        continue;
                     }
                 }
                 
@@ -188,29 +208,58 @@ public abstract class BaseSynImpl implements Syn {
                         LOG.info("cState={} inSy={}", cState.getState(), inSy);
                         this.dumpStack();
                     }
-                    this.addMessage(this.describeError(lex, cState, n, prev));
-                    //this.restoreState();
-                    //continue;
-                    return false;
+                    n = this.restoreState(lex, cState, n, prev);
+                    continue;
                 }
                 if(newState.getTranslation() >= 0 && compile) {
                     if(!this.atReduce(body, newState.getTranslation())) {
-                        this.addMessage(lex.describeState());
-                        return false;
+                        n = this.restoreState(lex, cState, n, prev);
+                        continue;
                     }
                 }
                 this.stack.push(LrState.nTerm(newState.getValue(), rdcSym));
                 
             } else if(TransitionType.ACCEPT == newState.getType()) {
                 if(this.validateResult()) {
-                    this.addMessage("Ok");
                     return true;
                 } else {
-                    this.addMessage("fail");
+                    this.addMessage("Fail");
                     return false;
                 }
             }
         }
+    }
+
+    private Token dropAndRestore(Lex lex, Predicate<Token> contiuation) {
+        Token n = Token.EOS;
+        while(lex.hasNext()) {
+            n = lex.next();
+            if(contiuation.test(n)) {
+                LrState top = this.stack.peekFirst();
+                int a = this.gsIndex.get(n.getValue()).intValue();
+                T newState = this.lrTable[a][top.getState()];
+                LOG.info("restore as {} {}", newState.getValue(), n.getValue());
+                this.stack.push(LrState.nTerm(newState.getValue(), n.getValue()));
+                return n;
+            }
+        }
+        return n;
+    }
+
+    private Token restoreState(Lex lex, LrState cState, Token t, Token p) {
+        Integer inSy = this.gsIndex.get(t.getGrammarSymbol());
+        String key = "" + t.getValue() + cState.getState();
+        ErrorHandler restorePhrase = this.getRestorePhrase(key);
+        if(null == restorePhrase) {
+            this.addMessage(this.describeError(lex, cState, t, p));
+            return this.restoreStatePanic(lex);
+        }
+        return restorePhrase.restore(lex, cState, t);
+    }
+    
+    private Token restoreStatePanic(Lex lex) {
+        // todo
+        return lex.next();
     }
     
     private LrState[] reduceNth(int reduceNum) {

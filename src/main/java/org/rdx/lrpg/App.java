@@ -143,7 +143,7 @@ public class App {
         }
 
         if(genJava) {
-            JavaWriter.write(t, ng);
+            JavaWriter.write(t, ng, lr1set);
         }
         
         if(verbose) {

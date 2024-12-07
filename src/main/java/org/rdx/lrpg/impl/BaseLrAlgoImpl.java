@@ -185,6 +185,7 @@ public abstract class BaseLrAlgoImpl implements Algo {
                 }
             }
         }
+        Log.info("Optimization done");
         return src;
     }
 

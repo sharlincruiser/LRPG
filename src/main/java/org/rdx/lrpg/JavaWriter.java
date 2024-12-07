@@ -26,7 +26,7 @@ public class JavaWriter {
         return sb.append("};\n").toString();
     }
     
-    public static void write(LR1Table table, Grammar gr) {
+    public static void write(LR1Table table, Grammar gr, List<Set<Lr1Item>> lr1set) {
         String packDir = pack.replaceAll("\\.", "/");
         String outFilePath = App.outDir + packDir + "/";
         String outFilePathImpl = outFilePath + "impl/";
@@ -46,7 +46,7 @@ public class JavaWriter {
         
         copyFile(outFilePathImpl, "BaseSynImpl.java", "javaBaseSynImpl.part0");
         writeLex(gr, outFilePathImpl,"LexUtil.java");
-        writeSyn(table, gr, outFilePathImpl, "SynUtil.java");
+        writeSynUtil(table, gr, outFilePathImpl, "SynUtil.java");
         writeTranslator(table, gr, outFilePathImpl, "Translator.java");
     }
 
@@ -70,10 +70,10 @@ public class JavaWriter {
         }
     }
     
-    private static void writeSyn(LR1Table table,
-                                 Grammar gr,
-                                 String outFilePath,
-                                 String filePrototypeName) {
+    private static void writeSynUtil(LR1Table table,
+                                     Grammar gr,
+                                     String outFilePath,
+                                     String filePrototypeName) {
         String fullFilePath = outFilePath + filePrototypeName;
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));
@@ -86,10 +86,10 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
-            bw.write(
-                String.format("package %s.impl;\n\nimport %s.T;\n",
-                              pack,
-                              pack.substring(0, pack.length())));
+            String apiImport = pack.substring(0, pack.length()); 
+            bw.write(String.format("package %s.impl;\n\n",pack));
+            bw.write(String.format("import %s.T;\n", apiImport));
+            bw.write(String.format("import %s.ErrorHandler;\n", apiImport));
             
             WriterUtil.writeFile2File("java.part0", bw);
 
@@ -169,8 +169,8 @@ public class JavaWriter {
                     bw.write(String.format("        tmp.put(\"%s\", \"%s\");\n", key, key));
                 }
             }
-            WriterUtil.writeFile2File("java.part5", bw);
-            // запись таблицы восстановления состояния
+            // WriterUtil.writeFile2File("java.part5", bw);
+            // // запись таблицы восстановления состояния
             // Map<String, Set<String>> restoreTable = buildRestoreTable(gr, table);
             // for(Map.Entry<String, Set<String>> item : restoreTable.entrySet()) {
             //     bw.write(
@@ -289,27 +289,13 @@ public class JavaWriter {
         }
     }
 
-    private static Map<String, Set<String>> buildRestoreTable(Grammar gr, LR1Table lrt) {
-        Map<String, Set<String>> tmp = new HashMap<>();
-        Map<String, List<Trn>> tbl = lrt.getTable();
-        for(String nt : gr.getNonTerm()) {
-            // if(gr.isStart(nt)) {
-            //     continue;
-            // }
-            List<Trn> row = tbl.get(nt);
-            tmp.put(nt, new HashSet<>());
-            for(Trn t : row) {
-                if(null != t && t.getType() == TrnType.GO) {
-                    int gopos = t.getValue();
-                    for(String term : tbl.keySet()) {
-                        Trn pos = tbl.get(term).get(gopos);
-                        if(null != pos && pos.getType() == TrnType.SHIFT) {
-                            tmp.get(nt).add(term);
-                        }
-                    }
-                }
-            }
-        }
-        return tmp;
-    }
+    // private static Map<String, Set<String>> buildRestoreTable(List<Set<Lr1Item>> lr1set) {
+    //     Map<String, Set<String>> tmp = new HashMap<>();
+    //     for(Set<Lr1Item> level0 : lr1set) {
+    //         for(Lr1Item level1 : level0) {
+                
+    //         }
+    //     }
+    //     return tmp;
+    // }
 }
