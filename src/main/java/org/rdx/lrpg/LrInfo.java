@@ -37,6 +37,15 @@ public class LrInfo {
         } catch(Exception exc) {
             exc.printStackTrace();
         }
+
+        try(FileWriter fr = new FileWriter("table.csv");
+            BufferedWriter bw = new BufferedWriter(fr)) {
+            if(null != t) {
+                printTableCsv(bw, t);
+            }
+        } catch(Exception exc) {
+            exc.printStackTrace();
+        }
     }
 
     public static void printItemSet(String fname, List<Set<Lr1Item>> lr1set) {
@@ -137,6 +146,30 @@ public class LrInfo {
             br.write(String.format("<tr><td> %d </td><td> %s </td></tr>\n",off , String.join(" </td><td> ", line)));
         }
         br.write("</table>");
+      
+    }
+
+    private static void printTableCsv(BufferedWriter br, LR1Table src) throws Exception {
+        Map<String, List<Trn>> table = src.getTable();
+        List<String> columns = src.getOrder();
+        br.write( String.join(";", columns));
+        br.write("\n");
+        for(int off = 0; off < src.getSize(); off++) {
+            final int lineIdx = off;
+            List<String> line = columns.stream()
+                .map(x -> {
+                        Trn t = table.get(x).get(lineIdx);
+                        if(null == t) {
+                            return "";
+                        } else {
+                            return t.toDot();
+                        }
+                    })
+                .collect(Collectors.toList());
+
+            br.write( String.join(";", line));
+            br.write("\n");
+        }
       
     }
 }

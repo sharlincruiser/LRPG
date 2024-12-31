@@ -15,18 +15,6 @@ public abstract class BaseLrAlgoImpl implements Algo {
         this.flags = flags;
     }
 
-    // protected boolean needGenerateReduceName(String translationName) {
-    //     return (!this.grammar.isAnnotated() || null != translationName)
-    //         || (null == translationName && this.flags.isForcePtng());
-    // }
-
-    // protected StringBuilder replaceTranslationName(String fullName, StringBuilder newName) {
-    //     if(null == fullName) {
-    //         return newName;
-    //     }
-    //     return newName.append(fullName.substring(1));
-    // }
-                          
     private void buildFollowed(BnfItem bI, Lr1Item lr, Set<Lr1Item> outSet) {
         for(String la : this.grammar.findLr1FIRST(lr.getNextPoint(), lr.getLookahead())) {
             outSet.add(Lr1Item.of(bI, la));

@@ -235,11 +235,8 @@ public class JavaWriter {
             bw.write(String.format("package %s;\n",pack));
             WriterUtil.writeFile2File("java2.part0", bw);
             List<BnfItem> bnfList = gr.getBnf();
-            bw.write(
-                String.format("        SDTFunc[] tmp = new SDTFunc[%d];\n",
-                              bnfList.size()));
-
             List<String> order = table.getOrder();
+
             Map<String, String> translarionWriteOrder = new HashMap<>();
             for(int i = 0; i < order.size(); i++) {
                 List<Trn> line = table.getTable().get(order.get(i));
@@ -259,6 +256,10 @@ public class JavaWriter {
 
             List<String> reordered = new ArrayList<>(translarionWriteOrder.keySet());
             Collections.sort(reordered);
+
+            bw.write(
+                String.format("        SDTFunc[] tmp = new SDTFunc[%d];\n",
+                              reordered.size()));
             for(String key : reordered) {
                 bw.write(
                     String.format(
