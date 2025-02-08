@@ -4,6 +4,8 @@ import java.util.*;
 import java.io.*;
 import java.util.stream.Collectors;
 
+import static org.rdx.lrpg.writer.Const.*;
+
 public class JavaWriter {
     public static String pack = "org.test";
     private static int maxPartSize = 5000;
@@ -63,6 +65,7 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n",pack));
             WriterUtil.writeFile2File(srcFile, bw);
         }catch(Exception exc) {
@@ -86,6 +89,7 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
             String apiImport = pack.substring(0, pack.length()); 
             bw.write(String.format("package %s.impl;\n\n",pack));
             bw.write(String.format("import %s.T;\n", apiImport));
@@ -197,6 +201,7 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
             bw.write(String.format("package %s.impl;\n",pack));
             WriterUtil.writeFile2File("java1.part0", bw);
             bw.write(
@@ -232,6 +237,7 @@ public class JavaWriter {
     private static void writeTranslationScheme(LR1Table table,Grammar gr,String fullFilePath) {
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
             bw.write(String.format("package %s;\n",pack));
             WriterUtil.writeFile2File("java2.part0", bw);
             List<BnfItem> bnfList = gr.getBnf();

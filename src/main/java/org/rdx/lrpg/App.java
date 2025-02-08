@@ -6,13 +6,13 @@ import java.util.stream.Collectors;
 
 public class App {
     public static boolean verbose = false;
-    private static boolean lalr = false;
+    public static String outDir = "./";
     public static boolean forceRewrite = false;
+
+    private static boolean lalr = false;
     private static boolean tableOptimize = false;
     private static boolean validateOnly = false;
-    public static String outDir = "./";
     private static String bnfFile = null;
-
     private static boolean genJava = false;
     private static String javaOutFile;
     private static LrFlags flags;
@@ -95,7 +95,19 @@ public class App {
             return;
         }
 
-        Grammar g = Grammar.load(bnfFile).build();
+        Builder b = BnfScanner.scan(bnfFile);
+        if(null == b) {
+            Log.error("Bnf scan fail");
+            return;
+        }
+
+        // LexGenerator lg = b.buildLex();
+        // if(null == lg) {
+        //     return;
+        // }
+        // genLexer(lg);
+
+        Grammar g = b.buildGrammar();
         if(null == g) {
             return;
         }
@@ -153,6 +165,12 @@ public class App {
             }
             Log.info(String.format("write LR(1) details"));
             LrInfo.write(ng, lr1set, links, t);
+        }
+    }
+
+    private static void genLexer(LexGenerator lg) {
+        if(!genJava) {
+            return;
         }
     }
 }

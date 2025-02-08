@@ -1,6 +1,5 @@
 package org.rdx.lrpg;
 
-import java.io.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -15,15 +14,15 @@ public class Grammar {
     private final Map<String, Integer> codeIndex;
     private final boolean annotated;
   
-    private Grammar(Builder builder) {
-        this.bnf = Collections.unmodifiableList(builder.bnf);
-        this.terms = Collections.unmodifiableSet(builder.terms);
-        this.nonTerm = Collections.unmodifiableSet(builder.nonTerm);
-        this.kws = Collections.unmodifiableSet(builder.kws);
-        this.singleSign = Collections.unmodifiableSet(builder.singleSign);
-        this.sClass = Collections.unmodifiableSet(builder.sClass);
-        this.code = Collections.unmodifiableMap(builder.code);
-        this.codeIndex = Collections.unmodifiableMap(builder.codeIndex);
+    public Grammar(Builder builder) {
+        this.bnf = Collections.unmodifiableList(builder.getBnf());
+        this.terms = Collections.unmodifiableSet(builder.getTerms());
+        this.nonTerm = Collections.unmodifiableSet(builder.getNonTerm());
+        this.kws = Collections.unmodifiableSet(builder.getKws());
+        this.singleSign = Collections.unmodifiableSet(builder.getSingleSign());
+        this.sClass = Collections.unmodifiableSet(builder.getSClass());
+        this.code = Collections.unmodifiableMap(builder.getCode());
+        this.codeIndex = Collections.unmodifiableMap(builder.getCodeIndex());
         this.annotated = hasAnnotation(this.bnf);
     }
 
@@ -54,104 +53,6 @@ public class Grammar {
         return false;
     }
     
-    public static Builder builder() {
-        return new Builder();
-    }
-    
-    public static class Builder {
-        private String reduceTo;
-        private List<BnfItem> bnf = new ArrayList<>();
-        private Set<String> terms = new HashSet<>();
-        private Set<String> nonTerm;
-        private Set<String> kws = new HashSet<>();
-        private Set<String> singleSign = new HashSet<>();
-        private Set<String> sClass = new HashSet<>();
-        private Map<String, String> code = new HashMap<>();
-        private Map<String, Integer> codeIndex = new HashMap<>();
-
-        public void addCode(String key, String value) {
-            if(this.code.containsKey(key)) {
-                Log.error(String.format("Duplicate code label name %s", key));
-                return;
-            }
-            this.code.put(key, value);
-        }
-        
-        public void keyword(String kw) {
-            this.kws.add(kw);
-        }
-
-        public void single(String kw) {
-            this.singleSign.add(kw);
-        }
-
-        public Builder sym(String reduceTo) {
-            this.reduceTo = reduceTo;
-            return this;
-        }
-
-        public Builder symClass(String sc) {
-            this.sClass.add(sc);
-            return this;
-        }
-
-        public Builder mean(AnnotatedProduction ap) {
-            this.bnf.add(BnfItem.of(this.reduceTo, ap));
-            return this;
-        }
-        
-        public Grammar build() {
-            this.nonTerm = this.bnf.stream()
-                .map(BnfItem::getReduceTo)
-                .collect(Collectors.toSet());
-            for(BnfItem form : this.bnf) {
-                for(String def : form.getDefinition()) {
-                    if(!nonTerm.contains(def)) {
-                        this.terms.add(def);
-                    }
-                }
-            }
-            int index = 0;
-            for(String sdtName : this.code.keySet()) {
-                this.codeIndex.put(sdtName, Integer.valueOf(index++));
-            }
-            
-            Grammar ng = new Grammar(this);
-            //operation priority
-            for(BnfItem item : ng.getBnf()) {
-                Map<String, OpPriority> pb = item.getPriorityBinding();
-                if(null == pb || pb.isEmpty()) {
-                    continue;
-                }
-
-                Set<String> safeKeySet = new HashSet<>(pb.keySet());
-                for(String x : safeKeySet) {
-                    if(!ng.getNonTerm().contains(x)) {
-                        continue;
-                    }
-                    List<String> definition = item.getDefinition().subList(
-                        0,
-                        item.getDefinition().indexOf(x));
-                    
-                    OpPriority tmp = pb.remove(x);
-                    for(String nk : ng.findFIRST(x)) {
-                        //Log.info(String.format("%s first %s", x, nk)); //debug
-                        pb.put(nk, tmp);
-
-                        // for each prod might have lookahead = x
-                        for(BnfItem item2 : ng.getBnf()) {
-                            if(item2.isReduceTo(item.getReduceTo())
-                               && item2.getDefinition().equals(definition)) {
-                                item2.getPriorityBinding().put(nk, tmp);
-                            }
-                        }
-                    }
-                }
-            }
-            return ng;
-        }
-    }
-
     public boolean isStart(String sym) {
         return this.bnf.get(0).getReduceTo().equals(sym);
     }
@@ -334,116 +235,5 @@ public class Grammar {
     public int indexOf(String reduceTo, List<String> definition) {
         BnfItem i = new BnfItem(reduceTo, definition, null, null);
         return this.bnf.indexOf(i);
-    }
-
-    public static Builder load(String filename) {
-        if(! new File(filename).exists()) {
-            Log.info(String.format("%s not found", filename));
-            return null;
-        }
-
-        int lineConunter = 1;
-        Builder bld = Grammar.builder();
-        String left = null;
-        StringBuilder codeBody = null;
-        String codeName = null;
-        GScanMode mode = GScanMode.MAIN;
-        
-        try (InputStream in = new FileInputStream(filename);
-             InputStreamReader isr = new InputStreamReader(in);
-             BufferedReader reader = new BufferedReader(isr)) {
-            String ln = reader.readLine();
-            while(null != ln) {
-                int startComment = ln.indexOf("##");
-                if(ln.trim().isEmpty() || 0 == startComment) { // first ## comment line
-                    ln = reader.readLine();
-                    lineConunter++;
-                    continue;
-                }
-                if(startComment > 0) {
-                    ln = ln.substring(0, startComment);
-                }
-                
-                switch(mode) {
-                case MAIN: {
-                    if(ln.startsWith("~code:")) {
-                        mode = GScanMode.CODE;
-                        codeName = ln.substring(6).trim();
-                        break;
-                    }
-                    
-                    ln = ln.trim();
-                    if(ln.startsWith("KEYWORDS")) {
-                        int eqOff = ln.indexOf("=");
-                        Arrays.stream(ln.substring(eqOff + 1).trim().split(" ")).forEach(bld::keyword);
-                        break;
-                    }
-                    if(ln.startsWith("SINGLE")) {
-                        int eqOff = ln.indexOf("=");
-                        Arrays.stream(ln.substring(eqOff + 1).trim().split(" ")).forEach(bld::single);
-                        break;
-                    }
-
-                    if(ln.startsWith("CLASS")) {
-                        int eqOff = ln.indexOf("=");
-                        Arrays.stream(ln.substring(eqOff + 1).trim().split(" ")).forEach(bld::symClass);
-                        break;
-                    }
-                
-                    String[] kw = ln.split("::=");
-                    String right = null;
-                    if(kw.length == 2) {
-                        left = kw[0].trim();
-                        right = kw[1].trim();
-                    } else if(kw.length == 1) {
-                        right = kw[0].trim();
-                    } else {
-                        Log.error(String.format("Error at line %d", lineConunter));
-                        return null;
-                    }
-
-                    for(String item : right.split("\\|")) {
-                        item = item.trim();
-                        if(item.isEmpty()) {
-                            continue;
-                        }
-                        AnnotatedProduction ap = AnnotatedProduction.of(item);
-                        if(null == ap) {
-                            return null;
-                        }
-                        bld.sym(left).mean(ap);
-                    }
-                    break;
-                }
-                case CODE: {
-                    if(ln.startsWith("~code: end")) {
-                        bld.addCode(codeName, codeBody.toString());
-                        codeBody = null;
-                        codeBody = null;
-                        mode = GScanMode.MAIN;
-                        break;
-                    }
-                    if(ln.startsWith("~code:")) {
-                        Log.error(String.format("Code block '%s' not ended properly", codeName));
-                        return null;
-                    }
-                    if(null != codeBody) {
-                        codeBody.append('\n').append(ln);
-                    } else {
-                        codeBody = new StringBuilder(ln);
-                    }
-                }
-                }
-                    
-                ln = reader.readLine();
-                lineConunter++;
-            }
-        } catch(Exception exc) {
-            Log.error(String.format("Error at line %d", lineConunter));
-            exc.printStackTrace();
-            return null;
-        }
-
-        return bld;
     }
 }
