@@ -1,5 +1,7 @@
 package org.rdx.lrpg;
 
+import org.rdx.lrpg.writer.java.JavaWriter;
+
 import java.util.*;
 import java.io.*;
 import java.util.stream.Collectors;
@@ -101,16 +103,16 @@ public class App {
             return;
         }
 
-        // LexGenerator lg = b.buildLex();
-        // if(null == lg) {
-        //     return;
-        // }
-        // genLexer(lg);
+        LexGenerator lg = b.buildLex();
+        if(null == lg) {
+            return;
+        }
 
         Grammar g = b.buildGrammar();
         if(null == g) {
             return;
         }
+        
         boolean isValidGrammar = g.validate();
         if(validateOnly) {
             if(isValidGrammar) {
@@ -124,7 +126,8 @@ public class App {
         if(!isValidGrammar) {
             return;
         }
-        
+       
+        genLexer(g, lg);
         genParser(g, flagsB.build());
     }
 
@@ -155,7 +158,7 @@ public class App {
         }
 
         if(genJava) {
-            JavaWriter.write(t, ng, lr1set);
+            JavaWriter.writeParser(t, ng, lr1set);
         }
         
         if(verbose) {
@@ -168,9 +171,11 @@ public class App {
         }
     }
 
-    private static void genLexer(LexGenerator lg) {
+    private static void genLexer(Grammar ng, LexGenerator lg) {
         if(!genJava) {
             return;
         }
+        JavaWriter.writeLexer(ng, lg);
+        
     }
 }

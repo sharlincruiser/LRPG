@@ -1,4 +1,6 @@
-package org.rdx.lrpg;
+package org.rdx.lrpg.writer.java;
+
+import org.rdx.lrpg.*;
 
 import java.util.*;
 import java.io.*;
@@ -27,29 +29,44 @@ public class JavaWriter {
         }
         return sb.append("};\n").toString();
     }
-    
-    public static void write(LR1Table table, Grammar gr, List<Set<Lr1Item>> lr1set) {
+
+    public static void writeLexer(Grammar gr, LexGenerator lg) {
         String packDir = pack.replaceAll("\\.", "/");
-        String outFilePath = App.outDir + packDir + "/";
-        String outFilePathImpl = outFilePath + "impl/";
-        File outFileDir = new File(outFilePathImpl);
+        String baseFilePath = App.outDir + packDir + "/";
+        String lexerFilePath = baseFilePath + "lex/";
+        String lexerFilePathImpl = lexerFilePath + "impl/";
+        File outFileDir = new File(lexerFilePathImpl);
+        
         if(!outFileDir.exists()) {
-            Log.info(String.format("mkdir %s", outFilePathImpl));
+            Log.info(String.format("mkdir %s", lexerFilePathImpl));
             outFileDir.mkdirs();
         }
-        copyFile(outFilePath, "T.java", "javaT.part0");
-        copyFile(outFilePath, "TransitionType.java", "javaTransitionType.part0");
-        copyFile(outFilePath, "Syn.java", "javaSyn.part0");
-        copyFile(outFilePath, "Lex.java", "javaLex.part0");
-        copyFile(outFilePath, "Token.java", "javaToken.part0");
-        copyFile(outFilePath, "Type.java", "javaType.part0");
-        copyFile(outFilePath, "LrState.java", "javaLrState.part0");
-        copyFile(outFilePath, "SDTFunc.java", "javaSDTFunc.part0");
+        copyFile(lexerFilePath, "Lex.java", "javaLex.part0");
+        writeLex(gr, lexerFilePathImpl);
+    }
+
+    public static void writeParser(LR1Table table, Grammar gr, List<Set<Lr1Item>> lr1set) {
+        String packDir = pack.replaceAll("\\.", "/");
+        String baseFilePath = App.outDir + packDir + "/";
+        String parserFilePath = baseFilePath + "parser/";
+        String parserFilePathImpl =  parserFilePath + "impl/";
+        File outFileDir = new File(parserFilePathImpl);
         
-        copyFile(outFilePathImpl, "BaseSynImpl.java", "javaBaseSynImpl.part0");
-        writeLex(gr, outFilePathImpl,"LexUtil.java");
-        writeSynUtil(table, gr, outFilePathImpl, "SynUtil.java");
-        writeTranslator(table, gr, outFilePathImpl, "Translator.java");
+        if(!outFileDir.exists()) {
+            Log.info(String.format("mkdir %s", parserFilePathImpl));
+            outFileDir.mkdirs();
+        }
+        
+        copyFile(parserFilePath, "T.java", "javaT.part0");
+        copyFile(parserFilePath, "TransitionType.java", "javaTransitionType.part0");
+        copyFile(parserFilePath, "Syn.java", "javaSyn.part0");
+        copyFile(baseFilePath, "Token.java", "javaToken.part0");
+        copyFile(baseFilePath, "Type.java", "javaType.part0");
+        copyFile(parserFilePath, "LrState.java", "javaLrState.part0");
+        copyFile(parserFilePath, "SDTFunc.java", "javaSDTFunc.part0");
+        copyFile(parserFilePathImpl, "BaseSynImpl.java", "javaBaseSynImpl.part0");
+        writeSynUtil(table, gr, parserFilePathImpl, "SynUtil.java");
+        writeTranslator(table, gr, parserFilePathImpl, "Translator.java");
     }
 
     private static void copyFile(String outFilePath, String filePrototypeName, String srcFile) {
@@ -188,8 +205,8 @@ public class JavaWriter {
         }
     }
     
-    private static void writeLex(Grammar gr, String outFilePath, String fileName) {
-        String fullFilePath = outFilePath + fileName;
+    private static void writeLex(Grammar gr, String outFilePath) {
+        String fullFilePath = outFilePath + "LexUtil.java";
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));
         }
@@ -201,15 +218,21 @@ public class JavaWriter {
         }
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
+            String pack = outFilePath.replaceAll("/", ".");
+            String api = pack.substring(0, pack.lastIndexOf('.'));
             bw.write(generatedBy);
-            bw.write(String.format("package %s.impl;\n",pack));
-            WriterUtil.writeFile2File("java1.part0", bw);
+            bw.write(String.format("package %s;\n\n", pack));
+            bw.write(String.format("import %s;\n\n", api + ".*;"));
+            WriterUtil.writeFile2File("LexUtil.part0", bw);
             bw.write(
-                String.format("        Arrays.asList('%s')",
+                String.format("        public static final char[] single = new char[]{'%s'};\n",
                               String.join("', '", gr.getSingleSign())));
-            WriterUtil.writeFile2File("java1.part1", bw);
+            
+            WriterUtil.writeFile2File("LexUtil.part1", bw);
             bw.write(String.format("        \"%s\"", String.join("\", \"", gr.getKeywords())));
-            WriterUtil.writeFile2File("java1.part2", bw);
+            WriterUtil.writeFile2File("LexUtil.part2", bw);
+            //lg..todosomething
+            WriterUtil.writeFile2File("LexUtil.part3", bw);
         } catch(Exception exc) {
             exc.printStackTrace();
         }
