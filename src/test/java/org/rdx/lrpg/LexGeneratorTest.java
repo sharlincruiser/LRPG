@@ -31,9 +31,18 @@ public class LexGeneratorTest {
     public void basic0() {
         Builder b = this.defaultBuilder();
         LexGenerator lg = b.buildLex();
-        List<String> part0 = lg.generateFunctions();
+        List<String> part0 = lg.generate();
         Assert.assertNotNull(part0);
-        Assert.assertEquals(8, part0.size());
+        Set<String> leftPart = new HashSet<>();
+        for(String item : part0) {
+            Assert.assertFalse(item, item.contains("null"));
+            int lpp = item.indexOf("=");
+            if(lpp > 0) {
+                String lp = item.substring(0, lpp);
+                Assert.assertFalse(lp,leftPart.contains(lp));
+                leftPart.add(lp);
+            }
+        }
     }
 }
 

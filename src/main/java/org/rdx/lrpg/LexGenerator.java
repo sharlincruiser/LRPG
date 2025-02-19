@@ -3,6 +3,11 @@ package org.rdx.lrpg;
 import java.util.*;
 import java.util.stream.Collectors;
 
+// может показаться что это генерация регулярных выражений но нет.
+// крайне ограниченно обрабытываются рекурсивные определения.
+// буквально только один вариант - когда определение может начинаться как один токен
+// а продолжаться по другому
+
 public class LexGenerator {
     private final Set<String> kws;
     private final Set<String> singleSign;
@@ -27,7 +32,7 @@ public class LexGenerator {
     }
 
     // претенедент на основной метод. возвращает последовательность строк
-    public List<String> generateFunctions() {
+    public List<String> generate() {
         List<String> sequence = new ArrayList<>();
 
         // преопределенные
@@ -69,41 +74,73 @@ public class LexGenerator {
         List<String> sequence = new ArrayList<>();
         LinkedList<SSA> stack = new LinkedList<>();
         
-        String vp = this.vPair.newName();
         String[] namei = def.split(" ");
-        
         if(this.classVarTable.containsKey(namei[0])) {
-            this.pushNewTr(namei[0], stack);
+            this.handleRecursiveTokenDefinition(tname, namei, stack);
         } else {
-            stack.push(Code.start(vp));
-            this.pushSymThanState(tname, namei[0], stack);
+            this.handleNonRecursiveTokenDefinition(tname, namei, stack);
         }
         
-        for(int i = 1; i < namei.length; i++) {
-            String n = namei[i];
-            if("+".equals(n)) {
-                this.pushOneOrMore(namei[i - 1], stack);
-            } else if("*".equals(n)) {
-                this.pushZeroOrMore(namei[i - 1], stack);
-            } else if(".".equals(n)) {
-                //this.pushAnySym(stack);
-            } else if(n.length() > 1 && !this.sClass.contains(n) && this.simVarTable.containsKey(n)) {
-                this.pushPredefined(n, stack);
-            } else if(this.sClass.contains(n)) {
-                String sn = this.classVarTable.get(n);
-                stack.push(Code.newTr(sn));
-            } else {
-                this.pushCertainSym(n, stack);
-            }
-        }
-
         // тут видимо надо сгенерировать допуск
         while(!stack.isEmpty()) {
-            sequence.add(stack.pop().gen());
+            String newStr = stack.pop().gen();
+            if(!sequence.contains(newStr)) {
+                sequence.add(newStr);
+            } else {
+                Log.warn("Ignore duplicate string " + newStr);
+            }
         }
         return sequence;
     }
 
+    private void handleNonRecursiveTokenDefinition(String tname,
+                                                   String[] namei,
+                                                   LinkedList<SSA> stack) {
+        this.pushSymThanState(tname, namei[0], stack);
+        for(int i = 1; i < namei.length; i++) {
+            this.handleTokenDefinitionPart(i, namei, stack);
+        }
+    }
+
+    private void handleRecursiveTokenDefinition(String tname,
+                                                String[] namei,
+                                                LinkedList<SSA> stack) {
+        // тут смысл в том чтобы немного извернуться и не оставить на стеке не однозначного состояния
+        // когда будут две не дополненные инструкции
+        // надо отдельно обработать символ переходна в новое состояние из другого.
+        // т.е. символ во второй позиции.
+        // это конечно изврат. потому что возможно крайне ограниченное использование определений
+        // но для практических целей на первое время должно хватить
+        
+        this.pushNewTr(namei[0], stack);
+        this.handleTokenDefinitionPart(1, namei, stack);
+        String sn = this.vState.newName();
+        this.modifyTop(sn, stack);
+        stack.push(Code.ofState(sn, tname));
+        for(int i = 2; i < namei.length; i++) {
+            this.handleTokenDefinitionPart(i, namei, stack);
+        }
+    }
+    
+    private void handleTokenDefinitionPart(int i, String[] namei,LinkedList<SSA> stack) {
+        String n = namei[i];
+        if("+".equals(n)) {
+            this.pushOneOrMore(namei[i - 1], stack);
+        } else if("*".equals(n)) {
+            this.pushZeroOrMore(namei[i - 1], stack);
+        } else if(".".equals(n)) {
+            // будет учтен на следующем шаге...
+        } else if(n.length() > 1 && !this.sClass.contains(n) && this.simVarTable.containsKey(n)) {
+            this.pushPredefined(n, stack);
+        } else if(this.sClass.contains(n)) {
+            String sn = this.classVarTable.get(n);
+            stack.push(Code.newTr(sn));
+        } else {
+            this.pushCertainSym(n, stack);
+        }
+    }
+    
+    
     private void handleDefinition(String item, List<String> sequence) {
         String vn = null;
         if(item.length() == 1) {
@@ -227,8 +264,9 @@ public class LexGenerator {
         
         String pName = this.vPair.newName();
         String sVar = this.vState.newName();
-
-        this.modifyTop(sVar, stack);
+        
+        stack.push(Code.start(pName));
+        //this.modifyTop(sVar, stack);
         stack.push(Code.ofPair(pName, itemName, sVar));
         if(null != tmp) {
             stack.push(tmp);
@@ -237,10 +275,6 @@ public class LexGenerator {
         stack.push(Code.ofState(sVar, sName));
     }
 
-    // private void pushStateTransition(String root, LinkedList<SSA> stack) {
-    //     stack.peek().setArg2(root);
-    // }
-    
     private void pushPredefined(String src, LinkedList<SSA> stack) {
         String itemName = this.simVarTable.get(src);
         String pName = this.vPair.newName();
@@ -248,12 +282,6 @@ public class LexGenerator {
         stack.push(Code.ofPair(pName, itemName));
     }
 
-    // FLOAT
-    LexState s0002 = stateBuilder.of(Type.FLOAT, p0004);
-    LexFunction v0010 = LexFunction.ofSym('.');
-    LexPair p0007 = LexPair.of(v0010, s0002);
-    s0001.addTr(p0007);
-    
     private void pushNewTr(String cameFrom, LinkedList<SSA> stack) {
         String sn = this.classVarTable.get(cameFrom);
         String nt = this.vPair.newName();
@@ -329,8 +357,11 @@ public class LexGenerator {
             return SSA.of("startState.add(%s);", varName).unmodifiable();
         }
         static SSA newTr(String varName) {
+            return SSA.of("%s.addTr(%s);", varName);
+        }
+        static SSA newTr(String varName, String arg1) {
             return unmodifiable(
-                SSA.of("%s.addTr(%s);", varName),
+                SSA.of("%s.addTr(%s);", varName, arg1),
                 varName,
                 arg1);
         }

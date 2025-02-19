@@ -42,7 +42,8 @@ public class JavaWriter {
             outFileDir.mkdirs();
         }
         copyFile(lexerFilePath, "Lex.java", "javaLex.part0");
-        writeLex(gr, lexerFilePathImpl);
+        writeLex(gr, lg, lexerFilePathImpl);
+        
     }
 
     public static void writeParser(LR1Table table, Grammar gr, List<Set<Lr1Item>> lr1set) {
@@ -84,7 +85,7 @@ public class JavaWriter {
             BufferedWriter bw = new BufferedWriter(fr)) {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n",pack));
-            WriterUtil.writeFile2File(srcFile, bw);
+            WriterUtil.writeFile2File("java/"+srcFile, bw);
         }catch(Exception exc) {
             exc.printStackTrace();
         }
@@ -205,7 +206,7 @@ public class JavaWriter {
         }
     }
     
-    private static void writeLex(Grammar gr, String outFilePath) {
+    private static void writeLex(Grammar gr, LexGenerator lg,String outFilePath) {
         String fullFilePath = outFilePath + "LexUtil.java";
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));
@@ -223,16 +224,18 @@ public class JavaWriter {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n", pack));
             bw.write(String.format("import %s;\n\n", api + ".*;"));
-            WriterUtil.writeFile2File("LexUtil.part0", bw);
+            WriterUtil.writeFile2File("java/LexUtil.part0", bw);
             bw.write(
                 String.format("        public static final char[] single = new char[]{'%s'};\n",
                               String.join("', '", gr.getSingleSign())));
             
-            WriterUtil.writeFile2File("LexUtil.part1", bw);
+            WriterUtil.writeFile2File("java/LexUtil.part1", bw);
             bw.write(String.format("        \"%s\"", String.join("\", \"", gr.getKeywords())));
-            WriterUtil.writeFile2File("LexUtil.part2", bw);
-            //lg..todosomething
-            WriterUtil.writeFile2File("LexUtil.part3", bw);
+            WriterUtil.writeFile2File("java/LexUtil.part2", bw);
+            for(String line : lg.generate()) {
+                bw.write("        " + line);
+            }
+            WriterUtil.writeFile2File("java/LexUtil.part3", bw);
         } catch(Exception exc) {
             exc.printStackTrace();
         }
