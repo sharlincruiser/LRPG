@@ -1,0 +1,7 @@
+
+public interface LexDefinition {
+
+    public static LexDefinition of(String src) {
+        return null;
+    }
+}

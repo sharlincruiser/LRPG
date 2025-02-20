@@ -1,0 +1,16 @@
+
+public class RangeLexFunctionImpl implements LexFunction {
+
+    private char start;
+    private char end;
+
+    public RangeLexFunctionImpl(char start, char end) {
+        this.start = start;
+        this.end = end;
+    }
+
+    @Override
+    public boolean test(char sym) {
+        return sym >= this.start && sym <= this.end;
+    }
+}

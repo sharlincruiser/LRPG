@@ -1,0 +1,25 @@
+
+public class SelfLexStateImpl implements LexState {
+    public static final LexState INSTANCE = new SelfLexStateImpl();
+    
+	private SelfLexStateImpl() {
+	}
+
+    @Override
+    public Type name() {
+        return Type.NA;
+    }
+    
+    @Override
+    public State itIs() {
+        return State.SELF;
+    }
+    @Override
+    public void addTr(LexPair tr) {
+        return;
+    }
+    @Override
+    public LexState nextState() {
+        return this;
+    }
+}

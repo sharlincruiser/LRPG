@@ -1,0 +1,13 @@
+
+public class NotLexFunctionImpl implements LexFunction {
+    private LexFunction a;
+
+    public NotLexFunctionImpl(LexFunction a) {
+        this.a = a;
+    }
+    
+    @Override
+    public boolean test(char c) {
+        return !this.a.test(c);
+    }
+}

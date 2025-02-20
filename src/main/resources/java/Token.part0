@@ -1,3 +1,4 @@
+
 public class Token {
     public static final Token EOS = Token.of(Type.SIGN, "$");
     

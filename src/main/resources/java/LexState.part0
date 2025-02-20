@@ -1,0 +1,19 @@
+
+public interface LexState {
+    LexState nextState();
+    void addTr(LexPair tr);
+    State itIs();
+    Type name();
+
+    static LexState error() {
+        return ErrorLexStateImpl.INSTANCE;
+    }
+
+    static LexState self() {
+        return SelfLexStateImpl.INSTANCE;
+    }
+    
+    static LexStateBuilder with(CharInput input) {
+        return new LexStateBuilder(input);
+    }
+}

@@ -1,0 +1,19 @@
+
+public class OrLexFunctionImpl implements LexFunction {
+    private LexFunction a;
+    private LexFunction b;
+
+    public OrLexFunctionImpl(LexFunction a,
+                             LexFunction b) {
+        this.a = a;
+        this.b = b;
+    }
+
+    @Override
+    public boolean test(char c) {
+        if(this.a.test(c)) {
+            return true;
+        }
+        return this.b.test(c);
+    }
+}

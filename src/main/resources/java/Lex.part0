@@ -1,0 +1,11 @@
+
+import java.io.File;
+import java.util.Iterator;
+
+public interface Lex extends Iterator<Token> {   
+    String describeState();
+    String describeStateAt();
+    String getBuffer();
+    boolean hasError();
+    Token peek();
+}

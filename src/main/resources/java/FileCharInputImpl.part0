@@ -1,0 +1,139 @@
+
+import java.io.*;
+
+public class FileCharInputImpl implements CharInput {
+    
+    public static CharInput of(File src) {
+        try{
+            InputStream in = new FileInputStream(src);
+            InputStreamReader isr = new InputStreamReader(in);
+            BufferedReader reader = new BufferedReader(isr);
+            return new FileCharInputImpl(src.getName(), isr, reader, in);
+        } catch(Exception exc) {
+            //LOG.error("Open file error", exc);
+            return null;
+        }
+	}
+
+    private String fileName;
+    private InputStreamReader isr;
+    private BufferedReader reader;
+    private InputStream in;
+    private boolean noMoreLines = false;
+    private int lineCounter = 0;
+    private int from = 0;
+    private int position = 0;
+    private String buffer = "";
+    private String preemption = "";
+    private String last = null;
+    private int bufferLength = 0;
+    
+    // пока что тут сильное предположение что токены не могут содержать перенос строки
+    public FileCharInputImpl(String fileName,
+                             InputStreamReader isr,
+                             BufferedReader reader,
+                             InputStream in) {
+        this.fileName = fileName;
+        this.isr = isr;
+        this.reader = reader;
+        this.in = in;
+        this.preemption = this.safeReadLine();
+        //this.bufferLength = this.buffer.length();
+    }
+
+    @Override
+    public StringBuilder info(StringBuilder sb) {
+        // в последствии добавить корректирующую информацию чтоб наружу уходило состояние сканирования
+        // а не состояние буферов
+        return sb.append(this.fileName)
+            .append('[')
+            .append(this.lineCounter)
+            .append(',')
+            .append(this.position)
+            .append(']');
+    }
+    
+    @Override
+    public boolean isReady() {
+        return !(this.noMoreLines && this.position >= this.bufferLength);
+    }
+
+    private String safeReadLine() {
+        try {
+            String  tmp = this.reader.readLine();
+
+            //System.out.println("R:" + tmp);
+            return tmp;
+        } catch(Exception exc) {
+            // LOG
+            exc.printStackTrace();
+            return null;
+        }
+    }
+
+    @Override
+    public void putBack() {
+        if(this.position > 0) {
+            this.position--;
+            //System.out.println(">"+this.buffer.charAt(this.position)+"<");
+        }
+    }
+    
+    // rewind // перемотать на начало последнего чтения, т.е. к концу последнего токена
+    
+    @Override
+    public char getChar() {
+        if(!this.noMoreLines && this.position >= this.bufferLength) {
+            if(this.bufferLength > 0) {
+                this.last = this.buffer.substring(this.from);
+            }
+
+            this.buffer = this.preemption;
+            this.bufferLength = this.buffer.length();
+            this.preemption = this.safeReadLine();
+            if(null == this.preemption) {
+                this.noMoreLines = true;
+            }
+            this.position = 0;
+            this.from = 0;
+            return ' ';
+        }
+        if(this.position >= this.bufferLength) {
+            this.position++;
+            return ' ';
+        }
+        return this.buffer.charAt(this.position++);
+    }
+
+    // тут в наличии проблемы отчекрыжевания прочитанного
+    // потому что сканирование может остановиться как на символе который уже не подходит
+    // так и на символе который должен быть последним. все зависит от описания токена.
+    // в первом случае... можно попробовать двигать указатель чтения назад...
+    @Override
+    public String get() {
+        if(null != this.last) {
+            String tmp = this.last;
+            this.last = null;
+            return tmp;
+        }
+        String result = this.buffer.substring(this.from, this.position);
+        this.from = this.position;
+        return result;
+    }
+    
+    @Override
+    public void close() {
+        this.noMoreLines = true;
+        this.position = -1;
+        try {
+            this.reader.close();
+            this.isr.close();
+            this.in.close();
+            this.reader = null;
+            this.isr = null;
+            this.in = null;
+        } catch(Exception exc) {
+            exc.printStackTrace();
+        }
+    }
+}

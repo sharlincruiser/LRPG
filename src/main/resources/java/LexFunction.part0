@@ -1,0 +1,24 @@
+
+public interface LexFunction {
+    boolean test(char c);
+
+    static LexFunction ofRange(char start, char end) {
+        return new RangeLexFunctionImpl(start, end);
+    }
+
+    static LexFunction ofSym(char v) {
+        return new SymLexFunctionImpl(v);
+    }
+
+    static LexFunction or(LexFunction a, LexFunction b) {
+        return new OrLexFunctionImpl(a,b);
+    }
+
+    static LexFunction not(LexFunction a) {
+        return new NotLexFunctionImpl(a);
+    }
+
+    static LexFunction ofAny() {
+        return new AnyLexFunctionImpl();
+    }
+}

@@ -1,0 +1,34 @@
+
+
+public class BackShiftLexStateImpl implements LexState {
+    private final LexState next;
+    private final CharInput input;
+
+    public BackShiftLexStateImpl(LexState next,
+                                 CharInput input) {
+        this.next = next;
+        this.input = input;
+    }
+
+    @Override
+    public Type name() {
+        return this.next.name();
+    }
+    
+    @Override
+    public State itIs() {
+        return State.BACK;
+    }
+
+    @Override
+    public void addTr(LexPair tr) {
+        this.next.addTr(tr);
+    }
+
+    @Override
+    public LexState nextState() {
+        //System.out.println("    !BACK");
+        this.input.putBack();
+        return this.next;
+    }
+}

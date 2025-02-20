@@ -1,0 +1,15 @@
+
+
+import java.io.File;
+
+public interface CharInput extends AutoCloseable {
+    char getChar();
+    String get();
+    void putBack();
+    boolean isReady();
+    StringBuilder info(StringBuilder sb);
+    
+    static CharInput of(File f) {
+        return FileCharInputImpl.of(f);
+    }
+}

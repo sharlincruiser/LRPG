@@ -1,0 +1,30 @@
+
+public class VerboseLevel {
+    public boolean L0 = false;
+    public boolean L1 = false;
+    public boolean L2 = false;
+
+    public VerboseLevel level0() {
+        this.L0 = true;
+        return this;
+    }
+
+    public VerboseLevel level1() {
+        this.L0 = true;
+        this.L1 = true;
+        return this;
+    }
+
+    public VerboseLevel level2() {
+        this.L0 = true;
+        this.L1 = true;
+        this.L2 = true;
+        return this;
+    }
+
+    public void take(VerboseLevel vl) {
+        this.L0 = vl.L0;
+        this.L1 = vl.L1;
+        this.L2 = vl.L2;
+    }
+}

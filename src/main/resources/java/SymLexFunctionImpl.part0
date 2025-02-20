@@ -1,0 +1,14 @@
+
+public class SymLexFunctionImpl implements LexFunction {
+
+    private char value;
+    
+	public SymLexFunctionImpl(char value) {
+        this.value = value;
+	}
+
+    @Override
+    public boolean test(char sym) {
+        return sym == this.value;
+    }
+}

@@ -35,14 +35,107 @@ public class JavaWriter {
         String baseFilePath = App.outDir + packDir + "/";
         String lexerFilePath = baseFilePath + "lex/";
         String lexerFilePathImpl = lexerFilePath + "impl/";
+        String lexerFilePathUtil = lexerFilePath + "util/"
         File outFileDir = new File(lexerFilePathImpl);
-        
+
+        String packageLex = pack + ".lex";
+        String packageLexImpl = pack + ".lex.impl";
+        String packageLexUtil = pack + ".lex.util"
         if(!outFileDir.exists()) {
             Log.info(String.format("mkdir %s", lexerFilePathImpl));
             outFileDir.mkdirs();
         }
-        copyFile(lexerFilePath, "Lex.java", "javaLex.part0");
-        writeLex(gr, lg, lexerFilePathImpl);
+        copyFile(lexerFilePath, "LexDefinition.java", "LexDefinition.part0");
+        copyFile(lexerFilePath, "Lex.java", "Lex.part0");
+        copyFile(lexerFilePath, "Token.java", "Token.part0");
+        copyFile(lexerFilePath, "LexStateBuilder.java", "LexStateBuilder.part0",
+                 new String[]{
+                     packageLexImpl+".NextLexStateImpl",
+                     packageLexImpl+".ErrorLexStateImpl",
+                     packageLexImpl+".BackShiftLexStateImpl"
+                 });
+        copyFile(lexerFilePath, "LexState.java", "LexState.part0",
+                 new String[]{
+                     packageLexImpl+".ErrorLexStateImpl",
+                     packageLexImpl+".SelfLexStateImpl"
+                 });
+        copyFile(lexerFilePath, "State.java", "State.part0");
+        copyFile(lexerFilePath, "LexPair.java", "LexPair.part0");
+        copyFile(lexerFilePath, "CharInput.java", "CharInput.part0",
+                 new String[]{
+                     packageLexImpl+".FileCharInputImpl"
+                 });
+        copyFile(lexerFilePath, "LexEngine.java", "LexEngine.part0",
+                 new String[]{
+                     packageLexUtil+".LexUtil",
+                     pack+".VerboseLevel"
+                 });
+        copyFile(lexerFilePath, "LexFunction.java", "LexFunction.part0",
+                 new String[]{
+                     packageLexImpl+".RangeLexFunctionImpl",
+                     packageLexImpl+".SymLexFunctionImpl",
+                     packageLexImpl+".OrLexFunctionImpl",
+                     packageLexImpl+".AnyLexFunctionImpl",
+                     packageLexImpl+".NotLexFunctionImpl"
+                 });
+
+        copyFile(lexerFilePathImpl, "SelfLexStateImpl.java", "SelfLexStateImpl.part0",
+                 new String[]{
+                     packageLex+".Type",
+                     packageLex+".State",
+                     packageLex+".LexPair",
+                     packageLex+".LexState"
+                 });
+        copyFile(lexerFilePathImpl, "ErrorLexStateImpl.java", "ErrorLexStateImpl.part0",
+                 new String[]{
+                     packageLex+".Type",
+                     packageLex+".State",
+                     packageLex+".LexPair",
+                     packageLex+".LexState"
+                 });
+        copyFile(lexerFilePathImpl, "BackShiftLexStateImpl.java", "BackShiftLexStateImpl.part0",
+                 new String[]{
+                     packageLex+".Type",
+                     packageLex+".State",
+                     packageLex+".LexPair",
+                     packageLex+".LexState"
+                 });
+        copyFile(lexerFilePathImpl, "NextLexStateImpl.java", "NextLexStateImpl.part0",
+                 new String[]{
+                     packageLex+".Type",
+                     packageLex+".State",
+                     packageLex+".LexPair",
+                     packageLex+".LexState"
+                 });
+        
+        copyFile(lexerFilePathImpl, "OrLexFunctionImpl.java", "OrLexFunctionImpl.part0",
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
+        copyFile(lexerFilePathImpl, "RangeLexFunctionImpl.java", "RangeLexFunctionImpl.part0",
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
+        copyFile(lexerFilePathImpl, "SymLexFunctionImpl.java", "SymLexFunctionImpl.part0",
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
+        copyFile(lexerFilePathImpl, "NotLexFunctionImpl.java", "NotLexFunctionImpl.part0",
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
+        copyFile(lexerFilePathImpl, "AnyLexFunctionImpl.java", "AnyLexFunctionImpl.part0",
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
+        
+        copyFile(lexerFilePathImpl, "FileCharInputImpl.java", "FileCharInputImpl.part0",
+                 new String[]{
+                     packageLex+".CharInput"
+                 });
+
+        writeLexType(lg, lexerFilePath);
+        writeLexUtil(gr, lg, lexerFilePathUtil);
         
     }
 
@@ -61,8 +154,6 @@ public class JavaWriter {
         copyFile(parserFilePath, "T.java", "javaT.part0");
         copyFile(parserFilePath, "TransitionType.java", "javaTransitionType.part0");
         copyFile(parserFilePath, "Syn.java", "javaSyn.part0");
-        copyFile(baseFilePath, "Token.java", "javaToken.part0");
-        copyFile(baseFilePath, "Type.java", "javaType.part0");
         copyFile(parserFilePath, "LrState.java", "javaLrState.part0");
         copyFile(parserFilePath, "SDTFunc.java", "javaSDTFunc.part0");
         copyFile(parserFilePathImpl, "BaseSynImpl.java", "javaBaseSynImpl.part0");
@@ -71,6 +162,13 @@ public class JavaWriter {
     }
 
     private static void copyFile(String outFilePath, String filePrototypeName, String srcFile) {
+        copyFile(outFilePath, filePrototypeName, srcFile, null);
+    }
+    
+    private static void copyFile(String outFilePath,
+                                 String filePrototypeName,
+                                 String srcFile,
+                                 String[] imports) {
         String fullFilePath = outFilePath + filePrototypeName;
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));
@@ -85,6 +183,12 @@ public class JavaWriter {
             BufferedWriter bw = new BufferedWriter(fr)) {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n",pack));
+            if(null != imports) {
+                for(String item : imports) {
+                    bw.write(String.format("import %s;\n",item));
+                }
+                bw.write("\n");
+            }
             WriterUtil.writeFile2File("java/"+srcFile, bw);
         }catch(Exception exc) {
             exc.printStackTrace();
@@ -205,8 +309,29 @@ public class JavaWriter {
             exc.printStackTrace();
         }
     }
-    
-    private static void writeLex(Grammar gr, LexGenerator lg,String outFilePath) {
+
+     private static void writeLexType(LexGenerator lg,String outFilePath) {
+        String fullFilePath = outFilePath + "Type.java";
+        if(App.verbose) {
+            Log.info(String.format("write %s", fullFilePath));
+        }
+        if(new File(fullFilePath).exists()) {
+            if(!App.forceRewrite) {
+                Log.info(String.format("%s already exist. Skip", fullFilePath));
+                return;
+            }
+        }
+        try(FileWriter fr = new FileWriter(fullFilePath);
+            BufferedWriter bw = new BufferedWriter(fr)) {
+            String pack = outFilePath.replaceAll("/", ".");
+            bw.write(generatedBy);
+            bw.write(String.format("package %s;\n\n", pack));
+            bw.write(String.join(",\n", lg.getSClass());
+        } catch(Exception exc) {
+            exc.printStackTrace();
+        }
+     }
+    private static void writeLexUtil(Grammar gr, LexGenerator lg,String outFilePath) {
         String fullFilePath = outFilePath + "LexUtil.java";
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));

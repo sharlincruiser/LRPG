@@ -1,0 +1,42 @@
+
+import java.util.List;
+import java.util.ArrayList;
+
+public class LexPair {
+    public static LexPair of(LexFunction function,LexState state) {
+        return new LexPair(function, state);
+    }
+    public static LexPair self(LexFunction function) {
+        return new LexPair(function, LexState.self());
+    }
+    public static LexPair of(char c) {
+        return new LexPair(LexFunction.ofSym(c), null);
+    }
+    public static List<LexPair> ofList(LexPair first, LexPair sec, LexPair ... other) {
+        List<LexPair> tmp = new ArrayList<>();
+        tmp.add(first);
+        tmp.add(sec);
+        for(LexPair p : other) {
+            tmp.add(p);
+        }
+        return tmp;
+    }
+
+    private LexFunction function_;
+    private LexState state_;
+
+    public LexFunction function() {
+        return this.function_;
+    }
+
+    public LexState state() {
+        return this.state_;
+    }
+
+    private LexPair(LexFunction function,
+                    LexState state) {
+        this.function_ = function;
+        this.state_ = state;
+    }
+
+}

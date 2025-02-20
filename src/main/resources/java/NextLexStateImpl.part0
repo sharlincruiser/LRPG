@@ -1,0 +1,48 @@
+
+import java.util.List;
+
+public class NextLexStateImpl implements LexState {
+    private final Type name;
+    private final List<LexPair> detectors;
+    private final State stt;
+    private final CharInput input;
+    
+    public NextLexStateImpl(Type name,
+                            List<LexPair> detectors,
+                            State stt,
+                            CharInput input) {
+        this.name = name;
+        this.detectors = detectors;
+        this.stt = stt;
+        this.input = input;
+    }
+
+    @Override
+    public Type name() {
+        return this.name;
+    }
+    
+    @Override
+    public State itIs() {
+        return this.stt;
+    }
+
+    @Override
+    public void addTr(LexPair tr) {
+        this.detectors.add(tr);
+    }
+
+    @Override
+    public LexState nextState() {
+        char c = this.input.getChar();
+        for(LexPair f : this.detectors) {
+            if(f.function().test(c)) {
+                if(SelfLexStateImpl.INSTANCE == f.state()) {
+                    return this;
+                }
+                return f.state();
+            }
+        }
+        return LexState.error();
+    }
+}

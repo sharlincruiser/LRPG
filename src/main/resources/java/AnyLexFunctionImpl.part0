@@ -1,0 +1,10 @@
+
+//import ?.LexFunction;
+
+public class AnyLexFunctionImpl implements LexFunction {
+
+    @Override
+    public boolean test(char c) {
+        return true;
+    }
+}
