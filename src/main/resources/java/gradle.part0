@@ -1,0 +1,26 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+compileJava {
+    options.compilerArgs << '-g'
+}
+
+dependencies {
+    implementation (
+        [group: 'org.slf4j', name: 'slf4j-api', version: '2.0.11'],
+        [group: 'ch.qos.logback', name: 'logback-classic', version: '1.3.14'],
+        [group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.15.4'],
+        [group: 'ru.fzlab.pieplex', name: 'parser', version: '0.1']
+    )
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes "Main-Class": "

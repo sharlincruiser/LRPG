@@ -45,6 +45,12 @@ public class JavaWriter {
             Log.info(String.format("mkdir %s", lexerFilePathImpl));
             outFileDir.mkdirs();
         }
+
+        // общая часть но пусть будет тут
+        writeGradle(baseFilePath+"/build.gradle", pack);
+        copyFile(baseFilePath, "VerboseLevel.java", "VerboseLevel.part0");
+        //--
+        
         copyFile(lexerFilePath, "LexDefinition.java", "LexDefinition.part0");
         copyFile(lexerFilePath, "Lex.java", "Lex.part0");
         copyFile(lexerFilePath, "Token.java", "Token.part0");
@@ -151,12 +157,12 @@ public class JavaWriter {
             outFileDir.mkdirs();
         }
         
-        copyFile(parserFilePath, "T.java", "javaT.part0");
-        copyFile(parserFilePath, "TransitionType.java", "javaTransitionType.part0");
-        copyFile(parserFilePath, "Syn.java", "javaSyn.part0");
-        copyFile(parserFilePath, "LrState.java", "javaLrState.part0");
-        copyFile(parserFilePath, "SDTFunc.java", "javaSDTFunc.part0");
-        copyFile(parserFilePathImpl, "BaseSynImpl.java", "javaBaseSynImpl.part0");
+        copyFile(parserFilePath, "T.java", "T.part0");
+        copyFile(parserFilePath, "TransitionType.java", "TransitionType.part0");
+        copyFile(parserFilePath, "Syn.java", "Syn.part0");
+        copyFile(parserFilePath, "LrState.java", "LrState.part0");
+        copyFile(parserFilePath, "SDTFunc.java", "SDTFunc.part0");
+        copyFile(parserFilePathImpl, "BaseSynImpl.java", "BaseSynImpl.part0");
         writeSynUtil(table, gr, parserFilePathImpl, "SynUtil.java");
         writeTranslator(table, gr, parserFilePathImpl, "Translator.java");
     }
@@ -390,7 +396,7 @@ public class JavaWriter {
             BufferedWriter bw = new BufferedWriter(fr)) {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n",pack));
-            WriterUtil.writeFile2File("java2.part0", bw);
+            WriterUtil.writeFile2File("Translator.part0", bw);
             List<BnfItem> bnfList = gr.getBnf();
             List<String> order = table.getOrder();
 
@@ -425,7 +431,7 @@ public class JavaWriter {
                         key));
             }
             bw.write("        return tmp;\n");
-            WriterUtil.writeFile2File("java2.part1", bw);
+            WriterUtil.writeFile2File("Translator.part1", bw);
 
             for(String key : reordered) {
                 String code = gr.getCode(key);
@@ -440,8 +446,20 @@ public class JavaWriter {
                         code));
             }
             
-            WriterUtil.writeFile2File("java2.part2", bw);
+            WriterUtil.writeFile2File("Translator.part2", bw);
             
+        } catch(Exception exc) {
+            exc.printStackTrace();
+        }
+    }
+
+    private static writeGradle(String fullFilePath, String packageStr) {
+        try(FileWriter fr = new FileWriter(fullFilePath);
+            BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
+            WriterUtil.writeFile2File("gradle.part0", bw);
+            bw.write(packageStr);
+            WriterUtil.writeFile2File("gradle.part1", bw);
         } catch(Exception exc) {
             exc.printStackTrace();
         }
