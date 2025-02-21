@@ -1,0 +1,6 @@
+
+@FunctionalInterface
+public interface ErrorHandler {
+    // тут конкретная реализация списка потому что стек
+    Token restore(Lex lex, LrState cState, Token t);
+}

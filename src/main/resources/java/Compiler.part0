@@ -15,27 +15,20 @@ public class Compiler {
 	private static final Logger LOG = LoggerFactory.getLogger(Compiler.class);
     public static VerboseLevel verbose = new VerboseLevel();
     private static boolean debug = false;
-    private static boolean doEvaluation = false;
-    private static boolean showTree = false;
     
     private static void printUsage() {
         System.out.println("Usage: <jar> [params] ");
         System.out.println("    params are:");
-        System.out.println("    -d               debug on");
-        System.out.println("    -f <file_name>   compile file_name");
-        System.out.println("    -s <file_name>   load source data from");
-        System.out.println("    --dicts <file_name>   load constants from");
-        System.out.println("    -v               verbose. 3 levels. min == -v, max == -vvv");
-        System.out.println("    -e               eval after compile");
-        System.out.println("    --st             show eval tree");
-        System.out.println("    -h, --help       this message");
+        System.out.println("    -d             debug on");
+        System.out.println("    -f <file_name> compile file_name");
+        System.out.println("    -v             verbose. 3 levels. min == -v, max == -vvv");
+        System.out.println("    -h, --help     this message");
     }
     
     public static void main(String[] args) {
         int state = 0;
         Lex lexer = null;
         String sourceFileName = null;
-        String dictFileName = null;
         
         if(args.length == 0) {
             printUsage();
@@ -46,10 +39,6 @@ public class Compiler {
             case 0: {// single param. flag
                 if("-f".equals(p)) {
                     state = 2;
-                } else if("-s".equals(p)) {
-                    state = 3;
-                } else if("--dict".equals(p)) {
-                    state = 4;
                 } else if("-v".equals(p)) {
                     verbose.level0();
                 } else if("-vv".equals(p)) {
@@ -58,10 +47,6 @@ public class Compiler {
                     verbose.level2();
                 } else if("-d".equals(p)) {
                     debug = true;
-                } else if("-e".equals(p)) {
-                    doEvaluation = true;
-                } else if("--st".equals(p)) {
-                    showTree = true;
                 } else if("-h".equals(p) || "--help".equals(p)) {
                     printUsage();
                     return;
@@ -73,17 +58,8 @@ public class Compiler {
                 break;
             }
             case 2: { // file compile
-                lexer = Lex.of(new File(p), verbose);
-                state = 0;
-                break;
-            }
-            case 3: { // file source
-                sourceFileName = p;
-                state = 0;
-                break;
-            }
-            case 4: { // dict file
-                dictFileName = p;
+                CharInput in = CharInput.of(new File(p));
+                lexer = new LexEngine(in, verbose);
                 state = 0;
                 break;
             }
@@ -97,48 +73,18 @@ public class Compiler {
         Syn syntax = Syn.newInstance();
         syntax.getVerbose().take(verbose);
         
-        if(doEvaluation) {
-            long begin = System.currentTimeMillis();
-            boolean cmplRst = syntax.compile(lexer) && syntax.getMessages().isEmpty();
-
-            long compileDuration = System.currentTimeMillis() - begin;
-            if(cmplRst) {
-                EvalNode root = syntax.getEvalSequence();
-                if(showTree) {
-                    System.out.println(root.struct(">"));
-                    return;
-                }
-                if(verbose.L0) {
-                    LOG.info("SUCCESS");
-                    LOG.info("----eval---");
-                }
-                
-                
-                long duration = System.currentTimeMillis() - begin;
-
-                LOG.info("Time spent: compile {}ms ",
-                         String.valueOf(compileDuration))
-            } else {
-                for(String e : syntax.getMessages()) {
-                    LOG.error("Compilation error: {}", e);
-                }
-            }
-            
+        if(syntax.parse(lexer)) {
+            LOG.info("SUCCESS");
         } else {
-            if(syntax.parse(lexer)) {
-                LOG.info("SUCCESS");
-            } else {
-                int limit = 0;
-                for(String e : syntax.getMessages()) {
-                    LOG.error("ERROR {}", e);
-                    if(limit++ >= 100) {
-                        LOG.error("ERROR and more..");
-                        break;
-                    }
+            int limit = 0;
+            for(String e : syntax.getMessages()) {
+               LOG.error("ERROR {}", e);
+               if(limit++ >= 100) {
+                    LOG.error("ERROR and more..");
+                    break;
                 }
             }
         }
-        
     }
 
     private static void configureConsoleLogger() {

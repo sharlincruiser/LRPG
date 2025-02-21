@@ -11,6 +11,8 @@ public abstract class BaseSynImpl implements Syn {
     protected abstract void cleanup();
     protected abstract boolean validateResult();
     
+    protected final VerboseLevel verbose = new VerboseLevel();
+ 
     private final LinkedList<LrState> stack = new LinkedList<>();
     private final Map<String, String> parseErrors;
     private final Map<String, Integer> gsIndex;
@@ -19,7 +21,9 @@ public abstract class BaseSynImpl implements Syn {
     private final String[] reduceSymList; //symbol reduce to
     private final Map<String, ErrorHandler> errorHandlerTable;
     
+    //для сбора ошибок
     private List<String> message = new ArrayList<>();
+    private Lex tmpLex;
     
     public BaseSynImpl() { // TODO unmodifiable
         this.parseErrors = SynUtil.buildErrors();
@@ -76,14 +80,19 @@ public abstract class BaseSynImpl implements Syn {
         if(null != previous) {
             prevGrams = this.describeTerm(previous.getGrammarSymbol());
         }
-        return msg.append("after '")
+        msg.append("after '")
             .append(prevGrams)
             .append("' wait for '")
             .append(String.join("' or '", terms))
             .append("' but '")
             .append(this.describeTerm(current.getGrammarSymbol()))
-            .append("' found")
-            .toString();
+            .append("' found");
+        String tmpBuffer = lex.getBuffer().trim();
+        if(tmpBuffer.length() > 2 && LOG.isDebugEnabled()) {
+            msg.append("\n\t").append(tmpBuffer);
+        }
+
+        return msg.toString();
     }
 
     private String stackAsStr() {
@@ -93,7 +102,11 @@ public abstract class BaseSynImpl implements Syn {
             if(tmp.length() > 0) {
                 tmp.append(", ");
             }
+            if(this.verbose.L2) {
+                tmp.append(s.getState()).append(':').append(s.getSymbol());
+            } else {
             tmp.append(s.getState());
+        }
         }
         return tmp.toString();
     }
@@ -102,16 +115,19 @@ public abstract class BaseSynImpl implements Syn {
         return this.errorHandlerTable.get(key);
     }
     
+    private void addMessage(String msg) {
+        this.message.add(msg);
+    }
+
+    protected void addExtMessage(String msg) {
+        this.message.add(this.tmpLex.describeState() + " " + msg);
+    }
+    
     @Override
     public List<String> getMessages() {
         return this.message;
     }
 
-    @Override
-    public void addMessage(String msg) {
-        this.message.add(msg);
-    }
-    
     @Override
     public boolean parse(Lex lex) {
         this.cleanup();
@@ -124,11 +140,17 @@ public abstract class BaseSynImpl implements Syn {
         return this.parse(lex, true);
     }
 
+    @Override
+    public VerboseLevel getVerbose() {
+        return this.verbose;
+    }
+
     private boolean parse(Lex lex, boolean compile) {
         if(null == lex || !lex.hasNext()) {
             this.addMessage("Empty stream");
             return false;
         }
+        this.tmpLex = lex;
 
         this.message.clear();
         this.stack.clear();
@@ -139,7 +161,7 @@ public abstract class BaseSynImpl implements Syn {
         while(true) {
             LrState cState = this.stack.peekFirst();
 
-            if(ru.fzlab.afd.mapping.parser.Compiler.verboseL2) {
+            if(this.verbose.L2) {
                 if(null == n) {
                     LOG.info("stack [{}] End of stream", this.stackAsStr());
                 } else {
@@ -163,7 +185,7 @@ public abstract class BaseSynImpl implements Syn {
             }
 
             if(TransitionType.SHIFT == newState.getType()) {
-                if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+                if(this.verbose.L0) {
                     LOG.info("S[{},{}]", newState.getValue(), n.getValue());
                 }
 
@@ -204,7 +226,7 @@ public abstract class BaseSynImpl implements Syn {
 
                 newState = lrTable[inSy.intValue()][cState.getState()]; // GO
                 if(null == newState) { 
-                    if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+                    if(this.verbose.L0) {
                         LOG.info("cState={} inSy={}", cState.getState(), inSy);
                         this.dumpStack();
                     }
@@ -217,13 +239,16 @@ public abstract class BaseSynImpl implements Syn {
                         continue;
                     }
                 }
+
                 this.stack.push(LrState.nTerm(newState.getValue(), rdcSym));
                 
             } else if(TransitionType.ACCEPT == newState.getType()) {
                 if(this.validateResult()) {
+                    this.tmpLex = null;
                     return true;
                 } else {
                     this.addMessage("Fail");
+                    this.tmpLex = null;
                     return false;
                 }
             }
@@ -249,9 +274,12 @@ public abstract class BaseSynImpl implements Syn {
     private Token restoreState(Lex lex, LrState cState, Token t, Token p) {
         Integer inSy = this.gsIndex.get(t.getGrammarSymbol());
         String key = "" + t.getValue() + cState.getState();
+        if(this.verbose.L0) {
+            this.addMessage("Error case "+key);
+        }
         ErrorHandler restorePhrase = this.getRestorePhrase(key);
+        this.addMessage(this.describeError(lex, cState, t, p));
         if(null == restorePhrase) {
-            this.addMessage(this.describeError(lex, cState, t, p));
             return this.restoreStatePanic(lex);
         }
         return restorePhrase.restore(lex, cState, t);
@@ -266,7 +294,7 @@ public abstract class BaseSynImpl implements Syn {
         LrState[] body= this.popN(this.reduceSizeList[reduceNum]);
         String reduceTo = this.reduceSymList[reduceNum];
 
-        if(ru.fzlab.afd.mapping.parser.Compiler.verboseL0) {
+        if(this.verbose.L0) {
             LOG.info("R[{}]: {} -> {}",
                      String.valueOf(reduceNum),
                      reduceTo,

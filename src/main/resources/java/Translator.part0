@@ -2,6 +2,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Translator extends BaseSynImpl {
     private static final Logger LOG = LoggerFactory.getLogger(Translator.class);
@@ -14,21 +15,54 @@ public class Translator extends BaseSynImpl {
         this.sdtList = buildSDT();
     }
 
+    private static String arrToSring(LrState[] body) {
+        StringBuilder sb = new StringBuilder("[");
+        int i = 0;
+        for(LrState s : body) {
+            sb.append(s.getSymbol());
+            if(i++ != body.length - 1) {
+                sb.append(' ');
+            }
+        }
+        return sb.append(']').toString();
+    }
+
     @Override
     protected boolean atShift(LrState prev, int translation) {
-        if(!this.sdtList.containsKey(translationName)) {
+        if(this.verbose.L0) {
+            LOG.info("    atShift({}, {})", prev.getSymbol(), translation);
+        }
+        if(translation >= this.sdtList.length) {
             return false;
         }
         this.tmp[0] = prev;
-        return this.sdtList[translationName].call(this.tmp);
+        try {
+            return this.sdtList[translation].call(this.tmp);
+        } catch(Exception exc) {
+            LOG.error("Compilation error", exc);
+            this.addExtMessage("Compilation error: "+exc.getMessage());
+            return false;
+        }
     }
 
     @Override
     protected boolean atReduce(LrState[] body, int translation) {
-       if(!this.sdtList.containsKey(translationName)) {
+        if(this.verbose.L0) {
+            LOG.info("    atReduce({}, {})", arrToSring(body), translation);
+        }
+        if(translation >= this.sdtList.length) {
             return false;
         }
-       return this.sdtList[translationName].call(body);
+
+        boolean r = false;
+        try {
+            r = this.sdtList[translation].call(body);
+        } catch(Exception exc) {
+            LOG.error("Compilation error", exc);
+            this.addExtMessage("Compilation error: "+exc.getMessage());
+            return false;
+        }
+        return r;
     }
 
     protected void cleanup() {

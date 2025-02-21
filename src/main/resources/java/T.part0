@@ -13,8 +13,8 @@ public class T {
     public static T R(int n) {
         return new T(TransitionType.REDUCE, n, -1);
     }
-    public static T G(int n) {
-        return new T(TransitionType.GO, n, -1);
+    public static T G(int n, int tn) {
+        return new T(TransitionType.GO, n, tn);
     }
     public static T A() {
         return ACCEPT;

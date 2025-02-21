@@ -7,7 +7,7 @@ public class WriterUtil {
     public static void writeFile2File(String rFileName, BufferedWriter bw) throws Exception {
         try (InputStream in = WriterUtil.class.getResourceAsStream("/"+rFileName)) {
             if(null == in) {
-                Log.info(String.format("%f not found", rFileName));
+                Log.info(String.format("%s not found", rFileName));
                 return;
             }
             try(InputStreamReader isr = new InputStreamReader(in);
@@ -15,10 +15,20 @@ public class WriterUtil {
                 String ln = reader.readLine();
                 while(null != ln) {
                     bw.write(ln);
-                    bw.write("\n");
                     ln = reader.readLine();
+                    if(null != ln) {
+                        bw.write("\n");
+                    }
                 }
             }
+        }
+    }
+
+    public static void checkAndCreateDirs(String path) {
+        File outFileDir = new File(path);
+        if(!outFileDir.exists()) {
+            Log.info(String.format("mkdir %s", path));
+            outFileDir.mkdirs();
         }
     }
 

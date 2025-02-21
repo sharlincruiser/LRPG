@@ -52,4 +52,9 @@ public class LrState {
             && this.symbol.equals(o.symbol)
             && this.isTerm == o.isTerm;
     }
+
+    @Override
+    public String toString() {
+        return "" + this.state + ": " + this.symbol;
+    }
 }
