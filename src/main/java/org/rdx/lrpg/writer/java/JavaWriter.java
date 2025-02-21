@@ -35,12 +35,12 @@ public class JavaWriter {
         String baseFilePath = App.outDir + packDir + "/";
         String lexerFilePath = baseFilePath + "lex/";
         String lexerFilePathImpl = lexerFilePath + "impl/";
-        String lexerFilePathUtil = lexerFilePath + "util/"
+        String lexerFilePathUtil = lexerFilePath + "util/";
         File outFileDir = new File(lexerFilePathImpl);
 
         String packageLex = pack + ".lex";
         String packageLexImpl = pack + ".lex.impl";
-        String packageLexUtil = pack + ".lex.util"
+        String packageLexUtil = pack + ".lex.util";
         if(!outFileDir.exists()) {
             Log.info(String.format("mkdir %s", lexerFilePathImpl));
             outFileDir.mkdirs();
@@ -140,7 +140,7 @@ public class JavaWriter {
                      packageLex+".CharInput"
                  });
 
-        writeLexType(lg, lexerFilePath);
+        writeLexType(gr, lexerFilePath);
         writeLexUtil(gr, lg, lexerFilePathUtil);
         
     }
@@ -157,12 +157,21 @@ public class JavaWriter {
             outFileDir.mkdirs();
         }
         
+        String packageSyn = pack + ".syn";
+        String packageSynImpl = pack + ".syn.impl";
+            
         copyFile(parserFilePath, "T.java", "T.part0");
         copyFile(parserFilePath, "TransitionType.java", "TransitionType.part0");
-        copyFile(parserFilePath, "Syn.java", "Syn.part0");
+        copyFile(parserFilePath, "Syn.java", "Syn.part0",
+                  new String[]{
+                     packageSynImpl + ".Translator"
+                  });
         copyFile(parserFilePath, "LrState.java", "LrState.part0");
         copyFile(parserFilePath, "SDTFunc.java", "SDTFunc.part0");
-        copyFile(parserFilePathImpl, "BaseSynImpl.java", "BaseSynImpl.part0");
+        copyFile(parserFilePathImpl, "BaseSynImpl.java", "BaseSynImpl.part0",
+                 new String[]{
+                     packageSyn + ".*"
+                 });
         writeSynUtil(table, gr, parserFilePathImpl, "SynUtil.java");
         writeTranslator(table, gr, parserFilePathImpl, "Translator.java");
     }
@@ -222,8 +231,9 @@ public class JavaWriter {
             bw.write(String.format("package %s.impl;\n\n",pack));
             bw.write(String.format("import %s.T;\n", apiImport));
             bw.write(String.format("import %s.ErrorHandler;\n", apiImport));
+            bw.write(String.format("import %s.LrState;\n", apiImport));
             
-            WriterUtil.writeFile2File("java.part0", bw);
+            WriterUtil.writeFile2File("SynUtil.part0", bw);
 
             List<String> ord = table.getOrder();
             int tCount = ord.size() * table.getSize();
@@ -261,14 +271,14 @@ public class JavaWriter {
                     bw.write(row2str(table.getTable().get(key), gr));
                 }
             }
-            WriterUtil.writeFile2File("java.part1", bw); // gram sym index
+            WriterUtil.writeFile2File("SynUtil.part1", bw); // gram sym index
             for(int i = 0; i < ord.size(); i++) {
                 String key = ord.get(i);
                 bw.write(
                     String.format("        tmp.put(\"%s\", Integer.valueOf(%d));\n", key, i));
             }
             
-            WriterUtil.writeFile2File("java.part2", bw); //reduce size
+            WriterUtil.writeFile2File("SynUtil.part2", bw); //reduce size
             List<BnfItem> bnfList = gr.getBnf();
             bw.write(
                 String.format(
@@ -282,7 +292,7 @@ public class JavaWriter {
                                        bnf.getDefinition().size()));
             }
 
-            WriterUtil.writeFile2File("java.part3", bw); //reduce sym
+            WriterUtil.writeFile2File("SynUtil.part3", bw); //reduce sym
             bw.write(
                 String.format(
                     "        String[] tmp = new String[%d];\n",
@@ -293,7 +303,7 @@ public class JavaWriter {
                 bw.write(String.format("        tmp[%d] = \"%s\";\n",i, bnf.getReduceTo()));
             }
             
-            WriterUtil.writeFile2File("java.part4", bw); //errors
+            WriterUtil.writeFile2File("SynUtil.part4", bw); //errors
             bw.write(String.format("        tmp.put(\"$\", \"end of stream\");\n"));
             for(int i = 0; i < ord.size(); i++) {
                 String key = ord.get(i);
@@ -301,22 +311,14 @@ public class JavaWriter {
                     bw.write(String.format("        tmp.put(\"%s\", \"%s\");\n", key, key));
                 }
             }
-            // WriterUtil.writeFile2File("java.part5", bw);
-            // // запись таблицы восстановления состояния
-            // Map<String, Set<String>> restoreTable = buildRestoreTable(gr, table);
-            // for(Map.Entry<String, Set<String>> item : restoreTable.entrySet()) {
-            //     bw.write(
-            //         String.format("        tmp.put(\"%s\", new HashSet<String>(Arrays.asList(\"%s\"));\n",
-            //                       item.getKey(),
-            //                       String.join("\", \"",item.getValue())));
-            // }
-            WriterUtil.writeFile2File("java.part6", bw);
+
+            WriterUtil.writeFile2File("SynUtil.part5", bw);
         } catch(Exception exc) {
             exc.printStackTrace();
         }
     }
 
-     private static void writeLexType(LexGenerator lg,String outFilePath) {
+     private static void writeLexType(Grammar gr, String outFilePath) {
         String fullFilePath = outFilePath + "Type.java";
         if(App.verbose) {
             Log.info(String.format("write %s", fullFilePath));
@@ -332,7 +334,7 @@ public class JavaWriter {
             String pack = outFilePath.replaceAll("/", ".");
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n", pack));
-            bw.write(String.join(",\n", lg.getSClass());
+            bw.write(String.join(",\n", gr.getSClass()));
         } catch(Exception exc) {
             exc.printStackTrace();
         }
@@ -453,7 +455,7 @@ public class JavaWriter {
         }
     }
 
-    private static writeGradle(String fullFilePath, String packageStr) {
+    private static void writeGradle(String fullFilePath, String packageStr) {
         try(FileWriter fr = new FileWriter(fullFilePath);
             BufferedWriter bw = new BufferedWriter(fr)) {
             bw.write(generatedBy);

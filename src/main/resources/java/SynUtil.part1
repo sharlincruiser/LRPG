@@ -1,0 +1,3 @@
+    static Map<String, Integer> buildGsIndex() {
+        Map<String, Integer> tmp = new HashMap<>();
+

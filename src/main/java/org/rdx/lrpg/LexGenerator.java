@@ -30,7 +30,7 @@ public class LexGenerator {
         this.lexDefOrder = Collections.unmodifiableList(builder.getLexDefOrder());
         this.kwSubset = builder.getKwSubset();
     }
-
+    
     // претенедент на основной метод. возвращает последовательность строк
     public List<String> generate() {
         List<String> sequence = new ArrayList<>();

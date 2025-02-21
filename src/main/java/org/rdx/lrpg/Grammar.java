@@ -120,6 +120,10 @@ public class Grammar {
         return this.singleSign;
     }
 
+    public Set<String> getSClass() {
+        return this.sClass;
+    }
+    
     public boolean validate() {
         boolean result = true;
         Set<String> ambProd = new HashSet<>();
