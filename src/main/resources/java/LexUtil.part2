@@ -8,6 +8,6 @@
         for(int i = 0; i < single.length; i++) {
             startState.add(LexPair.of(LexFunction.ofSym(single[i]), accept));
         }
-        LexPair zom = LexPair.of(LexFunction.ofAny());
+        LexPair zom = LexPair.self(LexFunction.ofAny());
         LexState bAccept = stateBuilder.backShift(accept);
 

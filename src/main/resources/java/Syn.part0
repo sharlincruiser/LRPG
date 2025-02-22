@@ -5,4 +5,9 @@ public interface Syn {
     boolean compile(Lex lex);
     List<String> getMessages();
     VerboseLevel getVerbose();
+
+    public static Syn newInstance() {
+        return new Translator();
+    }
+
 }

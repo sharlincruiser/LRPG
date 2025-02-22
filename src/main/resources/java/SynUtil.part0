@@ -8,3 +8,5 @@ import java.util.LinkedList;
 
 final class SynUtil {
 
+    static T[][] buildLrTable() {
+

@@ -64,6 +64,13 @@ public class Translator extends BaseSynImpl {
         }
         return r;
     }
+    
+    @Override
+    protected boolean validateResult() {
+        boolean result = true;
+        // todo
+        return result;
+    }
 
     protected void cleanup() {
     }
