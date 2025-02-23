@@ -12,8 +12,8 @@ public class LexEngine implements Lex {
         this.verbose = verbose;
         this.accept = accept;
         this.in = in;
-        this.peekValue = this.innerNext();
         this.accept = LexUtil.buildAutomaton(in);
+        this.peekValue = this.innerNext();
     }
 
     @Override

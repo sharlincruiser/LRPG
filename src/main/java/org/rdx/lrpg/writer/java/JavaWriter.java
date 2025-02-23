@@ -422,14 +422,15 @@ public class JavaWriter {
 
             WriterUtil.writeFile2File("java/LexUtil.part0", bw);
             bw.write(
-                String.format("        public static final char[] single = new char[]{'%s'};\n",
+                String.format("    public static final char[] single = new char[]{'%s'};\n",
                               String.join("', '", gr.getSingleSign())));
             
             WriterUtil.writeFile2File("java/LexUtil.part1", bw);
             bw.write(String.format("        \"%s\"", String.join("\", \"", gr.getKeywords())));
+            bw.write("\n");
             WriterUtil.writeFile2File("java/LexUtil.part2", bw);
-            for(String line : lg.generate()) {
-                bw.write("        " + line);
+            for(SSA line : lg.generate()) {
+                bw.write("        " + line.gen() + "\n");
             }
             WriterUtil.writeFile2File("java/LexUtil.part3", bw);
         } catch(Exception exc) {

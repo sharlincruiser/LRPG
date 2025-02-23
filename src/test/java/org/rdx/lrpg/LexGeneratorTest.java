@@ -31,17 +31,15 @@ public class LexGeneratorTest {
     public void basic0() {
         Builder b = this.defaultBuilder();
         LexGenerator lg = b.buildLex();
-        List<String> part0 = lg.generate();
+        List<SSA> part0 = lg.generate();
         Assert.assertNotNull(part0);
         Set<String> leftPart = new HashSet<>();
-        for(String item : part0) {
-            Assert.assertFalse(item, item.contains("null"));
-            int lpp = item.indexOf("=");
-            if(lpp > 0) {
-                String lp = item.substring(0, lpp);
-                Assert.assertFalse(lp,leftPart.contains(lp));
-                leftPart.add(lp);
-            }
+        for(SSA item : part0) {
+            String generated = item.gen();
+            Assert.assertFalse(generated, generated.contains("null"));
+            // надо переделать тест. 
+            Assert.assertFalse(generated,leftPart.contains(item.getVarName()));
+            leftPart.add(item.getVarName());
         }
     }
 }

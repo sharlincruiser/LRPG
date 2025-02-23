@@ -32,11 +32,11 @@ public class LexGenerator {
     }
     
     // претенедент на основной метод. возвращает последовательность строк
-    public List<String> generate() {
-        List<String> sequence = new ArrayList<>();
+    public List<SSA> generate() {
+        List<SSA> sequence = new ArrayList<>();
 
         // преопределенные
-        sequence.add(Code.ofSym(this.vFunc.newName(), ".").gen());
+        sequence.add(Code.ofSym(this.vFunc.newName(), "."));
         
         //functions
         for(String key : this.lexDefOrder) {
@@ -46,7 +46,7 @@ public class LexGenerator {
                         this.handleDefinition(item, sequence);
                         if(this.varStack.size() > 1) {
                             String vn = this.vFunc.newName();
-                            sequence.add(Code.or(vn,this.varStack.pop(),this.varStack.pop()).gen());
+                            sequence.add(Code.or(vn,this.varStack.pop(),this.varStack.pop()));
                             this.varStack.push(vn);
                         }
                     }
@@ -57,7 +57,7 @@ public class LexGenerator {
                 }
             } else {
                 for(String defItem : this.lexDef.get(key)) {
-                    sequence.add("// " + key);
+                    sequence.add(Code.comment(key));
                     for(String item : this.splitDefinition(defItem)) {
                         sequence.addAll(this.handleTokenDefinition(key, item));
                     }
@@ -69,9 +69,9 @@ public class LexGenerator {
     }
 
     // процесс генерации подразумевает постепенную сборку SSA на верхушке стека.
-    private List<String> handleTokenDefinition(String tname, String def) {
+    private List<SSA> handleTokenDefinition(String tname, String def) {
         //тут возможны последовательно наборы символов, символы, управляющие символы
-        List<String> sequence = new ArrayList<>();
+        List<SSA> sequence = new ArrayList<>();
         LinkedList<SSA> stack = new LinkedList<>();
         
         String[] namei = def.split(" ");
@@ -83,11 +83,11 @@ public class LexGenerator {
         
         // тут видимо надо сгенерировать допуск
         while(!stack.isEmpty()) {
-            String newStr = stack.pop().gen();
-            if(!sequence.contains(newStr)) {
-                sequence.add(newStr);
+            SSA newSsa = stack.pop();
+            if(!sequence.contains(newSsa)) {
+                sequence.add(newSsa);
             } else {
-                Log.warn("Ignore duplicate string " + newStr);
+                Log.warn("Ignore duplicate string " + newSsa.gen());
             }
         }
         return sequence;
@@ -141,11 +141,11 @@ public class LexGenerator {
     }
     
     
-    private void handleDefinition(String item, List<String> sequence) {
+    private void handleDefinition(String item, List<SSA> sequence) {
         String vn = null;
         if(item.length() == 1) {
             vn = this.vFunc.newName();
-            sequence.add(Code.ofSym(vn, item).gen());
+            sequence.add(Code.ofSym(vn, item));
             this.simVarTable.put(item, vn);
             
         } else if(this.simVarTable.containsKey(item)) {
@@ -159,7 +159,7 @@ public class LexGenerator {
             String a = String.valueOf(item.charAt(0));
             String b = String.valueOf(item.charAt(2));
             vn = this.vFunc.newName();
-            sequence.add(Code.ofRange(vn, a, b).gen());
+            sequence.add(Code.ofRange(vn, a, b));
         }
         this.varStack.push(vn);
     }
@@ -318,7 +318,13 @@ public class LexGenerator {
             }
             return src;
         }
+        static SSA comment(String cc) {
+            return SSA.of("// %S;", cc, null, null).unmodifiable();
+        }
         static SSA ofSym(String varName, String arg1) {
+            if(arg1.equals("'")) {
+                arg1 = "\\'";
+            }
             return unmodifiable(
                 SSA.of("LexFunction %s = LexFunction.ofSym('%s');", varName, arg1),
                 varName,

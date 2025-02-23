@@ -1,5 +1,7 @@
 package org.rdx.lrpg;
 
+import java.util.Objects;
+
 public class SSA {
     public static SSA of(String pattern,String varName) {
         return new SSA()
@@ -91,5 +93,30 @@ public class SSA {
 
     public String gen() {
         return String.format(this.pattern, this.varName, this.arg1, this.arg2);
+    }
+
+    @Override
+    public int hashCode() {
+        int hash = this.pattern.hashCode();
+        hash = 31 * hash + this.varName.hashCode();
+        if(null != this.arg1) {
+            hash = 31 * hash + this.arg1.hashCode();
+        }
+        if(null != this.arg2) {
+            hash = 31 * hash + this.arg2.hashCode();
+        }
+        return hash;
+    }
+
+    @Override
+    public boolean equals(Object other_) {
+        if(!(other_ instanceof SSA)) {
+            return false;
+        }
+        SSA other = (SSA)other_;
+        return Objects.equals(this.pattern, other.pattern)
+            && Objects.equals(this.varName, other.varName)
+            && Objects.equals(this.arg1, other.arg1)
+            && Objects.equals(this.arg2, other.arg2);
     }
 }

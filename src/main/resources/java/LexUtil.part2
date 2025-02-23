@@ -1,4 +1,4 @@
-            ));
+                 ));
 
     public static LexState buildAutomaton(CharInput in) {
         LexStateBuilder stateBuilder = LexState.with(in);
