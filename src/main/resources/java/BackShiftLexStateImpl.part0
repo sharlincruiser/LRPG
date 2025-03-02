@@ -27,7 +27,6 @@ public class BackShiftLexStateImpl implements LexState {
 
     @Override
     public LexState nextState() {
-        //System.out.println("    !BACK");
         this.input.putBack();
         return this.next;
     }

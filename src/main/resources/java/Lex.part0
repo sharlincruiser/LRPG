@@ -1,5 +1,6 @@
 
 import java.util.Iterator;
+import java.util.Objects;
 
 public interface Lex extends Iterator<Token> {   
     String describeState();
@@ -7,4 +8,10 @@ public interface Lex extends Iterator<Token> {
     String getBuffer();
     boolean hasError();
     Token peek();
+
+    public static Lex newInstance(CharInput in, VerboseLevel vl) {
+        LexState accept = LexUtil.buildAutomaton(in);
+        Objects.requireNonNull(accept);
+        return new LexEngine(accept, in, vl);
+    }
 }

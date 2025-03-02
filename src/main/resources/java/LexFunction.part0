@@ -14,6 +14,10 @@ public interface LexFunction {
         return new OrLexFunctionImpl(a,b);
     }
 
+    static LexFunction and(LexFunction a, LexFunction b) {
+        return new AndLexFunctionImpl(a,b);
+    }
+
     static LexFunction not(LexFunction a) {
         return new NotLexFunctionImpl(a);
     }

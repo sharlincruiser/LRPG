@@ -172,6 +172,10 @@ public class Builder {
     }
 
     public LexGenerator buildLex() {
+        if(!this.sClass.contains(this.kwSubset)) {
+            Log.error(String.format("Incorrect keywords subset: %s", this.kwSubset));
+            return null;
+        }
         return new LexGenerator(this);
     }
 }

@@ -19,8 +19,9 @@ public class LexGeneratorTest {
         b.addLexDef("letter", "A-Z | a-z | _");
         b.addLexDef("digit", "0-9");
         b.addLexDef("alpha", "letter | digit");
+        b.addLexDef("dot", ".");
         b.addLexDef("NUM", "digit +");
-        b.addLexDef("FLOAT", "NUM \\. digit +");
+        b.addLexDef("FLOAT", "NUM dot digit +");
         b.addLexDef("ID", "letter alpha * | ` . * `");
         b.addLexDef("STR", "' . * '");
         

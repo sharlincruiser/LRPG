@@ -59,7 +59,7 @@ public class Compiler {
             }
             case 2: { // file compile
                 CharInput in = CharInput.of(new File(p));
-                lexer = new LexEngine(in, verbose);
+                lexer = Lex.newInstance(in, verbose);
                 state = 0;
                 break;
             }

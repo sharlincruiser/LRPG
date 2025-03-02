@@ -1,5 +1,9 @@
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class LexEngine implements Lex {
+    private static final Logger LOG = LoggerFactory.getLogger(LexEngine.class);
+    
     private final CharInput in;
     
     private LexState accept;
@@ -8,11 +12,10 @@ public class LexEngine implements Lex {
     private Token peekValue;
     private VerboseLevel verbose;
     
-    public LexEngine(CharInput in, VerboseLevel verbose) {
+    public LexEngine(LexState accept, CharInput in, VerboseLevel verbose) {
         this.verbose = verbose;
         this.accept = accept;
         this.in = in;
-        this.accept = LexUtil.buildAutomaton(in);
         this.peekValue = this.innerNext();
     }
 
@@ -83,7 +86,7 @@ public class LexEngine implements Lex {
             this.in.close();
             
         } catch(Exception exc) {
-            exc.printStackTrace();
+            LOG.error("Read token fail", exc);
         }
         return Token.EOS;
     }

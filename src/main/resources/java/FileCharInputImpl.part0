@@ -1,7 +1,10 @@
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.*;
 
 public class FileCharInputImpl implements CharInput {
+    private static final Logger LOG = LoggerFactory.getLogger(FileCharInputImpl.class);
     
     public static CharInput of(File src) {
         try{
@@ -10,7 +13,7 @@ public class FileCharInputImpl implements CharInput {
             BufferedReader reader = new BufferedReader(isr);
             return new FileCharInputImpl(src.getName(), isr, reader, in);
         } catch(Exception exc) {
-            //LOG.error("Open file error", exc);
+            LOG.error("Open file error", exc);
             return null;
         }
 	}
@@ -38,7 +41,6 @@ public class FileCharInputImpl implements CharInput {
         this.reader = reader;
         this.in = in;
         this.preemption = this.safeReadLine();
-        //this.bufferLength = this.buffer.length();
     }
 
     @Override
@@ -60,13 +62,9 @@ public class FileCharInputImpl implements CharInput {
 
     private String safeReadLine() {
         try {
-            String  tmp = this.reader.readLine();
-
-            //System.out.println("R:" + tmp);
-            return tmp;
+            return this.reader.readLine();
         } catch(Exception exc) {
-            // LOG
-            exc.printStackTrace();
+            LOG.error("Read line fail", exc);
             return null;
         }
     }
@@ -75,11 +73,8 @@ public class FileCharInputImpl implements CharInput {
     public void putBack() {
         if(this.position > 0) {
             this.position--;
-            //System.out.println(">"+this.buffer.charAt(this.position)+"<");
         }
     }
-    
-    // rewind // перемотать на начало последнего чтения, т.е. к концу последнего токена
     
     @Override
     public char getChar() {
@@ -105,10 +100,6 @@ public class FileCharInputImpl implements CharInput {
         return this.buffer.charAt(this.position++);
     }
 
-    // тут в наличии проблемы отчекрыжевания прочитанного
-    // потому что сканирование может остановиться как на символе который уже не подходит
-    // так и на символе который должен быть последним. все зависит от описания токена.
-    // в первом случае... можно попробовать двигать указатель чтения назад...
     @Override
     public String get() {
         if(null != this.last) {
@@ -133,7 +124,7 @@ public class FileCharInputImpl implements CharInput {
             this.isr = null;
             this.in = null;
         } catch(Exception exc) {
-            exc.printStackTrace();
+            LOG.error("Close fail", exc);
         }
     }
 }

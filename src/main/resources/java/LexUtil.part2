@@ -4,10 +4,12 @@
         LexStateBuilder stateBuilder = LexState.with(in);
         List<LexPair> startState = new ArrayList<>();
         LexState accept = stateBuilder.accept(Type.NA, startState);
-        startState.add(LexPair.of(' '));
+        LexFunction space = LexFunction.ofSym(' ');
+        startState.add(LexPair.self(space));
         for(int i = 0; i < single.length; i++) {
             startState.add(LexPair.of(LexFunction.ofSym(single[i]), accept));
         }
-        LexPair zom = LexPair.self(LexFunction.ofAny());
+        LexFunction anySym = LexFunction.ofAny();
+        LexPair zom = LexPair.self(anySym);
         LexState bAccept = stateBuilder.backShift(accept);
 

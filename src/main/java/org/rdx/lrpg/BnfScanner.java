@@ -102,7 +102,7 @@ public class BnfScanner {
                         String kwsdef = ln.substring(0, eqOff).trim();
                         int colon = kwsdef.indexOf(':');
                         if(colon > 0) {
-                            bld.kwSubset(ln.substring(colon));
+                            bld.kwSubset(kwsdef.substring(colon + 1).trim());
                         }
                         Arrays.stream(ln.substring(eqOff + 1).trim().split(" ")).forEach(bld::keyword);
                         break;

@@ -1,0 +1,16 @@
+
+public class AndLexFunctionImpl {
+    private LexFunction a;
+    private LexFunction b;
+
+    public AndLexFunctionImpl(LexFunction a,
+                              LexFunction b) {
+        this.a = a;
+        this.b = b;
+    }
+    
+    @Override
+    public boolean test(char c) {
+        return this.a.test(c) && this.b.test(c)
+    }
+}
