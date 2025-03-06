@@ -8,6 +8,10 @@ public class VarName {
         this.prefix = prefix;
     }
 
+    public String getPrefix() {
+        return this.prefix;
+    }
+    
     public String newName() {
         return String.format("%s%04d", this.prefix, this.index++);
     }

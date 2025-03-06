@@ -1,0 +1,12 @@
+               
+                    return Token.of(prev.name(), rst);
+                }
+            }
+            this.in.close();
+            
+        } catch(Exception exc) {
+            LOG.error("Read token fail", exc);
+        }
+        return Token.EOS;
+    }
+}

@@ -46,12 +46,15 @@ public class LexEngine implements Lex {
     
     @Override
     public boolean hasNext() {
-        return this.in.isReady();
+        return Token.EOS != this.peekValue;
     }
     
     @Override
     public Token next() {
         Token tmp = this.peekValue;
+        if(Token.EOS == tmp) {
+            return tmp;
+        }
         this.peekValue = this.innerNext();
         return tmp;
     }
@@ -76,18 +79,4 @@ public class LexEngine implements Lex {
                     if(rst.length() == 0 || (rst.length() == 1 && rst.charAt(0) == ' ')) {
                         continue;
                     }
-                
-                    if(Type.ID == prev.name() && LexUtil.keywords.contains(rst)) {
-                        return Token.of(Type.KW, rst);
-                    }
-                    return Token.of(prev.name(), rst);
-                }
-            }
-            this.in.close();
-            
-        } catch(Exception exc) {
-            LOG.error("Read token fail", exc);
-        }
-        return Token.EOS;
-    }
-}
+ 

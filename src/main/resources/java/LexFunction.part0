@@ -10,6 +10,10 @@ public interface LexFunction {
         return new SymLexFunctionImpl(v);
     }
 
+    static LexFunction notSym(char v) {
+        return new NotSymLexFunctionImpl(v);
+    }
+
     static LexFunction or(LexFunction a, LexFunction b) {
         return new OrLexFunctionImpl(a,b);
     }

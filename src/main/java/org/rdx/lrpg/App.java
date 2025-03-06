@@ -32,6 +32,7 @@ public class App {
         Log.info("       --force-tng generate postfix SDT names anyway");
         Log.info("       --java      java package");
         Log.info("       --out       directory to write file");
+        Log.info("       --no-app    write part of existing sources. not standalone application");
     }
     
     public static void main(String[] args) {
@@ -112,10 +113,11 @@ public class App {
         if(null == g) {
             return;
         }
-        
+
+        boolean isValixLex = lg.generate().validate();
         boolean isValidGrammar = g.validate();
         if(validateOnly) {
-            if(isValidGrammar) {
+            if(isValidGrammar && isValixLex) {
                 Log.info("Ok");
             }
             if(verbose) {
@@ -123,10 +125,11 @@ public class App {
             }
             return;
         }
-        if(!isValidGrammar) {
+        if(!isValidGrammar || !isValixLex) {
             return;
         }
-       
+
+        // TODO отделить генерацию java под опцию
         genLexer(g, lg);
         genParser(g, flagsB.build());
     }
@@ -176,6 +179,5 @@ public class App {
             return;
         }
         JavaWriter.writeLexer(ng, lg);
-        
     }
 }

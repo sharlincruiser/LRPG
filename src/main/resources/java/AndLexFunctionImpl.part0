@@ -1,5 +1,5 @@
 
-public class AndLexFunctionImpl {
+public class AndLexFunctionImpl implements LexFunction {
     private LexFunction a;
     private LexFunction b;
 
@@ -11,6 +11,6 @@ public class AndLexFunctionImpl {
     
     @Override
     public boolean test(char c) {
-        return this.a.test(c) && this.b.test(c)
+        return this.a.test(c) && this.b.test(c);
     }
 }

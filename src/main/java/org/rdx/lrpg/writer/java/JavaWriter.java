@@ -73,21 +73,11 @@ public class JavaWriter {
                  new String[]{
                      packageLexImpl+".FileCharInputImpl"
                  });
-        copyFile(lexerFilePathImpl, "LexEngine.java", "LexEngine.part0",packageLexImpl,
-                 new String[]{
-                     packageLex + ".Lex",
-                     packageLex + ".State",
-                     packageLex + ".Type",
-                     packageLex + ".LexState",
-                     packageLex + ".Token",
-                     packageLex + ".CharInput",
-                     packageLexUtil+".LexUtil",
-                     pack+".VerboseLevel"
-                 });
         copyFile(lexerFilePath, "LexFunction.java", "LexFunction.part0",packageLex,
                  new String[]{
                      packageLexImpl+".RangeLexFunctionImpl",
                      packageLexImpl+".SymLexFunctionImpl",
+                     packageLexImpl+".NotSymLexFunctionImpl",
                      packageLexImpl+".OrLexFunctionImpl",
                      packageLexImpl+".AndLexFunctionImpl",
                      packageLexImpl+".AnyLexFunctionImpl",
@@ -144,6 +134,11 @@ public class JavaWriter {
                  new String[]{
                      packageLex+".LexFunction"
                  });
+        copyFile(lexerFilePathImpl, "NotSymLexFunctionImpl.java", "NotSymLexFunctionImpl.part0",
+                 packageLexImpl,
+                 new String[]{
+                     packageLex+".LexFunction"
+                 });
         copyFile(lexerFilePathImpl, "NotLexFunctionImpl.java", "NotLexFunctionImpl.part0",
                   packageLexImpl,
                  new String[]{
@@ -160,7 +155,18 @@ public class JavaWriter {
                  new String[]{
                      packageLex+".CharInput"
                  });
-
+        
+        writeLexEngine(lg, lexerFilePathImpl,packageLexImpl,
+                       new String[]{
+                           packageLex + ".Lex",
+                           packageLex + ".State",
+                           packageLex + ".Type",
+                           packageLex + ".LexState",
+                           packageLex + ".Token",
+                           packageLex + ".CharInput",
+                           packageLexUtil+".LexUtil",
+                           pack+".VerboseLevel"
+                       });
         writeLexType(gr, lexerFilePath, packageLex);
         writeLexUtil(gr, lg, lexerFilePathUtil, packageLexUtil,
                      new String[]{
@@ -386,6 +392,44 @@ public class JavaWriter {
         }
     }
 
+    private static void writeLexEngine(LexGenerator lg,
+                                       String outFilePath,
+                                       String packageStr,
+                                       String[] imports) {
+        String fullFilePath = outFilePath + "LexEngine.java";
+        if(App.verbose) {
+            Log.info(String.format("write %s", fullFilePath));
+        }
+        if(new File(fullFilePath).exists()) {
+            if(!App.forceRewrite) {
+                Log.info(String.format("%s already exist. Skip", fullFilePath));
+                return;
+            }
+        }
+        try(FileWriter fr = new FileWriter(fullFilePath);
+            BufferedWriter bw = new BufferedWriter(fr)) {
+            bw.write(generatedBy);
+            bw.write(String.format("package %s;\n\n",packageStr));
+            if(null != imports) {
+                for(String item : imports) {
+                    bw.write(String.format("import %s;\n",item));
+                }
+                bw.write("\n");
+            }
+            WriterUtil.writeFile2File("java/LexEngine.part0", bw);
+            if(lg.getKwSubset() != null) {
+                bw.write(
+                    String.format("                    if(Type.%s == prev.name() && LexUtil.keywords.contains(rst)) {\n", lg.getKwSubset()));
+                bw.write("                        return Token.of(Type.KW, rst);\n");
+                bw.write("                    }\n");
+            }
+            
+            WriterUtil.writeFile2File("java/LexEngine.part1", bw);
+        } catch(Exception exc) {
+            exc.printStackTrace();
+        }
+    }
+    
     private static void writeLexType(Grammar gr, String outFilePath, String packageStr) {
         String fullFilePath = outFilePath + "Type.java";
         if(App.verbose) {
@@ -444,7 +488,7 @@ public class JavaWriter {
             bw.write(String.format("        \"%s\"", String.join("\", \"", gr.getKeywords())));
             bw.write("\n");
             WriterUtil.writeFile2File("java/LexUtil.part2", bw);
-            for(SSA line : lg.generate()) {
+            for(SSA line : lg.getCodeSequence()) {
                 bw.write("        " + line.gen(JavaWriter::javaComment) + "\n");
             }
             WriterUtil.writeFile2File("java/LexUtil.part3", bw);

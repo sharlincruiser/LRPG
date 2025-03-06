@@ -15,12 +15,14 @@ public class Compiler {
 	private static final Logger LOG = LoggerFactory.getLogger(Compiler.class);
     public static VerboseLevel verbose = new VerboseLevel();
     private static boolean debug = false;
+    private static boolean onlyLex = false;
     
     private static void printUsage() {
         System.out.println("Usage: <jar> [params] ");
         System.out.println("    params are:");
         System.out.println("    -d             debug on");
         System.out.println("    -f <file_name> compile file_name");
+        System.out.println("    -l <file_name> run lexical analyze only");
         System.out.println("    -v             verbose. 3 levels. min == -v, max == -vvv");
         System.out.println("    -h, --help     this message");
     }
@@ -47,6 +49,8 @@ public class Compiler {
                     verbose.level2();
                 } else if("-d".equals(p)) {
                     debug = true;
+                } else if("-l".equals(p)) {
+                    onlyLex = true;
                 } else if("-h".equals(p) || "--help".equals(p)) {
                     printUsage();
                     return;
@@ -69,6 +73,18 @@ public class Compiler {
             return;
         }
         configureConsoleLogger();
+
+        if(onlyLex) {
+            while(lexer.hasNext()) {
+                LOG.info("<  {}", lexer.next());
+            }
+            if(lexer.hasError()) {
+                LOG.info("Fail");
+            } else {
+                LOG.info("Success");
+            }
+            return;
+        }
         
         Syn syntax = Syn.newInstance();
         syntax.getVerbose().take(verbose);

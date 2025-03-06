@@ -1,0 +1,13 @@
+
+public class NotSymLexFunctionImpl implements LexFunction {
+    private char value;
+    
+	public NotSymLexFunctionImpl(char value) {
+        this.value = value;
+	}
+
+    @Override
+    public boolean test(char sym) {
+        return sym != this.value;
+    }
+}
