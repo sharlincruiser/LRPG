@@ -3,21 +3,9 @@ import org.slf4j.LoggerFactory;
 
 import java.io.*;
 
-public class FileCharInputImpl implements CharInput {
-    private static final Logger LOG = LoggerFactory.getLogger(FileCharInputImpl.class);
+public class CharInputImpl implements CharInput {
+    private static final Logger LOG = LoggerFactory.getLogger(CharInputImpl.class);
     
-    public static CharInput of(File src) {
-        try{
-            InputStream in = new FileInputStream(src);
-            InputStreamReader isr = new InputStreamReader(in);
-            BufferedReader reader = new BufferedReader(isr);
-            return new FileCharInputImpl(src.getName(), isr, reader, in);
-        } catch(Exception exc) {
-            LOG.error("Open file error", exc);
-            return null;
-        }
-	}
-
     private String fileName;
     private InputStreamReader isr;
     private BufferedReader reader;
@@ -30,12 +18,36 @@ public class FileCharInputImpl implements CharInput {
     private String preemption = "";
     private String last = null;
     private int bufferLength = 0;
+
+    public static CharInput ofFile(File src) {
+        try{
+            InputStream in = new FileInputStream(src);
+            InputStreamReader isr = new InputStreamReader(in);
+            BufferedReader reader = new BufferedReader(isr);
+            return new CharInputImpl(src.getName(), isr, reader, in).read();
+        } catch(Exception exc) {
+            LOG.error("Open file error", exc);
+            return null;
+        }
+	}
+
+    public static CharInput ofString(String src) {
+        try{
+            InputStream in = new ByteArrayInputStream(src.getBytes());
+            InputStreamReader isr = new InputStreamReader(in);
+            BufferedReader reader = new BufferedReader(isr);
+            return new CharInputImpl("~", isr, reader, in).read();
+        } catch(Exception exc) {
+            LOG.error("Read string error", exc);
+            return null;
+        }
+	}
     
     // пока что тут сильное предположение что токены не могут содержать перенос строки
-    public FileCharInputImpl(String fileName,
-                             InputStreamReader isr,
-                             BufferedReader reader,
-                             InputStream in) {
+    private CharInputImpl(String fileName,
+                          InputStreamReader isr,
+                          BufferedReader reader,
+                          InputStream in) {
         this.fileName = fileName;
         this.isr = isr;
         this.reader = reader;
@@ -75,29 +87,21 @@ public class FileCharInputImpl implements CharInput {
             this.position--;
         }
     }
+
+    @Override
+    public void next() {
+        this.position++;
+        this.read();
+    }
     
     @Override
-    public char getChar() {
-        if(!this.noMoreLines && this.position >= this.bufferLength) {
-            if(this.bufferLength > 0) {
-                this.last = this.buffer.substring(this.from);
-            }
-
-            this.buffer = this.preemption;
-            this.bufferLength = this.buffer.length();
-            this.preemption = this.safeReadLine();
-            if(null == this.preemption) {
-                this.noMoreLines = true;
-            }
-            this.position = 0;
-            this.from = 0;
-            return ' ';
-        }
+    public char peek() {
+        // что надо возвращать в конце потока?
+        // ведь наткнуться на него можно во время сканирования.
         if(this.position >= this.bufferLength) {
-            this.position++;
             return ' ';
         }
-        return this.buffer.charAt(this.position++);
+        return this.buffer.charAt(this.position);
     }
 
     @Override
@@ -126,5 +130,27 @@ public class FileCharInputImpl implements CharInput {
         } catch(Exception exc) {
             LOG.error("Close fail", exc);
         }
+    }
+
+    private CharInput read() {
+        if(this.noMoreLines) {
+            return this;
+        }
+        
+        if(this.position >= this.bufferLength) {
+            if(this.bufferLength > 0) {
+                this.last = this.buffer.substring(this.from);
+            }
+
+            this.buffer = this.preemption;
+            this.bufferLength = this.buffer.length();
+            this.preemption = this.safeReadLine();
+            if(null == this.preemption) {
+                this.noMoreLines = true;
+            }
+            this.position = 0;
+            this.from = 0;
+        }
+        return this;
     }
 }

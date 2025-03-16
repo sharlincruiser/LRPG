@@ -60,7 +60,7 @@ public class JavaWriter {
                  new String[]{
                      packageLexImpl+".NextLexStateImpl",
                      packageLexImpl+".ErrorLexStateImpl",
-                     packageLexImpl+".BackShiftLexStateImpl"
+                     packageLexImpl+".EpsilonLexStateImpl"
                  });
         copyFile(lexerFilePath, "LexState.java", "LexState.part0",packageLex,
                  new String[]{
@@ -71,7 +71,8 @@ public class JavaWriter {
         copyFile(lexerFilePath, "LexPair.java", "LexPair.part0",packageLex);
         copyFile(lexerFilePath, "CharInput.java", "CharInput.part0",packageLex,
                  new String[]{
-                     packageLexImpl+".FileCharInputImpl"
+                     packageLexImpl+".CharInputImpl",
+                     packageLexImpl+".StubCharInputImpl"
                  });
         copyFile(lexerFilePath, "LexFunction.java", "LexFunction.part0",packageLex,
                  new String[]{
@@ -98,8 +99,7 @@ public class JavaWriter {
                      packageLex+".LexPair",
                      packageLex+".LexState"
                  });
-        copyFile(lexerFilePathImpl, "BackShiftLexStateImpl.java", "BackShiftLexStateImpl.part0",
-                 packageLexImpl,
+        copyFile(lexerFilePathImpl, "NextLexStateImpl.java", "NextLexStateImpl.part0",packageLexImpl,
                  new String[]{
                      packageLex+".Type",
                      packageLex+".State",
@@ -107,7 +107,8 @@ public class JavaWriter {
                      packageLex+".LexState",
                      packageLex+".CharInput"
                  });
-        copyFile(lexerFilePathImpl, "NextLexStateImpl.java", "NextLexStateImpl.part0",packageLexImpl,
+
+         copyFile(lexerFilePathImpl, "EpsilonLexStateImpl.java", "EpsilonLexStateImpl.part0",packageLexImpl,
                  new String[]{
                      packageLex+".Type",
                      packageLex+".State",
@@ -150,7 +151,12 @@ public class JavaWriter {
                      packageLex+".LexFunction"
                  });
         
-        copyFile(lexerFilePathImpl, "FileCharInputImpl.java", "FileCharInputImpl.part0",
+        copyFile(lexerFilePathImpl, "CharInputImpl.java", "CharInputImpl.part0",
+                  packageLexImpl,
+                 new String[]{
+                     packageLex+".CharInput"
+                 });
+         copyFile(lexerFilePathImpl, "StubCharInputImpl.java", "StubCharInputImpl.part0",
                   packageLexImpl,
                  new String[]{
                      packageLex+".CharInput"
@@ -164,6 +170,7 @@ public class JavaWriter {
                            packageLex + ".LexState",
                            packageLex + ".Token",
                            packageLex + ".CharInput",
+                           packageLex + ".LexStateBuilder",
                            packageLexUtil+".LexUtil",
                            pack+".VerboseLevel"
                        });
@@ -419,7 +426,7 @@ public class JavaWriter {
             WriterUtil.writeFile2File("java/LexEngine.part0", bw);
             if(lg.getKwSubset() != null) {
                 bw.write(
-                    String.format("                    if(Type.%s == prev.name() && LexUtil.keywords.contains(rst)) {\n", lg.getKwSubset()));
+                    String.format("                    if(Type.%s == this.accept.name() && LexUtil.keywords.contains(rst)) {\n", lg.getKwSubset()));
                 bw.write("                        return Token.of(Type.KW, rst);\n");
                 bw.write("                    }\n");
             }

@@ -7,7 +7,6 @@ public class LexEngine implements Lex {
     private final CharInput in;
     
     private LexState accept;
-    private LexState prev;
     private boolean hasError = false;
     private Token peekValue;
     private VerboseLevel verbose;
@@ -62,21 +61,30 @@ public class LexEngine implements Lex {
     private Token innerNext() {
         try {
             while(this.in.isReady()) {
-                do {
-                    if(this.accept.itIs() != State.BACK) {
-                        this.prev = this.accept;
+                this.accept = this.accept.nextState();
+                while(State.NEXT == this.accept.itIs() || State.BACK == this.accept.itIs()) {
+                    this.in.next();
+                    if(!this.in.isReady()) {
+                        this.accept = LexStateBuilder.atEnd(this.accept);
+                        break;
                     }
                     this.accept = this.accept.nextState();
-                } while(State.NEXT == this.accept.itIs() || State.BACK == this.accept.itIs());
+                }
 
                 if(State.ERROR == this.accept.itIs()) {
                     this.hasError = true;
                     break;
                 }
+                if(Type.SIGN == this.accept.name() || Type.NA == this.accept.name()) {
+                    this.in.next();
+                }
+                
+                String rst = in.get();
+                LOG.debug("Scan '{}' in {}:{}", rst, this.accept.name(), this.accept.itIs());
+                    
+                if(Type.NA == this.accept.name()) {
+                    continue;
+                }
 
                 if(State.ACCEPT == this.accept.itIs()) {
-                    String rst = in.get();
-                    if(rst.length() == 0 || (rst.length() == 1 && rst.charAt(0) == ' ')) {
-                        continue;
-                    }
  

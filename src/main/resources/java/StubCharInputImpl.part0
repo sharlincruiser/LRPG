@@ -1,0 +1,36 @@
+
+import java.io.File;
+
+public final class StubCharInputImpl implements CharInput {
+    public static final CharInput INSTANCE = new StubCharInputImpl();
+    
+    @Override
+    public char peek() {
+        return 4; // eot ))
+    }
+    
+    @Override
+    public void next() {
+        return;
+    }
+    @Override
+    public String get() {
+        return "";
+    }
+    @Override
+    public void putBack() {
+        return;
+    }
+    @Override
+    public boolean isReady() {
+        return false;
+    }
+    @Override
+    public StringBuilder info(StringBuilder sb) {
+        return sb;
+    }
+    @Override
+    public void close() {
+        return;
+    }
+}

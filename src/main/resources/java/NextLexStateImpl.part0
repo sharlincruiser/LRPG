@@ -1,7 +1,11 @@
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.List;
 
 public class NextLexStateImpl implements LexState {
+    private static final Logger LOG = LoggerFactory.getLogger(NextLexStateImpl.class);
     private final Type name;
     private final List<LexPair> detectors;
     private final State stt;
@@ -34,7 +38,7 @@ public class NextLexStateImpl implements LexState {
 
     @Override
     public LexState nextState() {
-        char c = this.input.getChar();
+        char c = this.input.peek();
         for(LexPair f : this.detectors) {
             if(f.function().test(c)) {
                 if(SelfLexStateImpl.INSTANCE == f.state()) {
@@ -43,6 +47,7 @@ public class NextLexStateImpl implements LexState {
                 return f.state();
             }
         }
+        LOG.error("Unexpected symbol '{}' in {}", c, name);
         return LexState.error();
     }
 }

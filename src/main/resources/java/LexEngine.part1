@@ -1,5 +1,5 @@
                
-                    return Token.of(prev.name(), rst);
+                    return Token.of(this.accept.name(), rst);
                 }
             }
             this.in.close();

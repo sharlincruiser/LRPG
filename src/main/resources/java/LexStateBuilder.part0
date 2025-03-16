@@ -1,6 +1,7 @@
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class LexStateBuilder {
     private final CharInput input;
@@ -17,8 +18,8 @@ public class LexStateBuilder {
         return new NextLexStateImpl(name, detectors, State.ACCEPT, this.input);
     }
 
-    public LexState backShift(LexState s) {
-        return new BackShiftLexStateImpl(s, this.input);
+    public LexState acceptNr(Type name, List<LexPair> detectors) {
+        return new EpsilonLexStateImpl(name, detectors, State.ACCEPT, this.input);
     }
 
     public LexState of(Type name, LexPair detector) {
@@ -31,5 +32,18 @@ public class LexStateBuilder {
         List<LexPair> tmp = new ArrayList<>();
         tmp.add(detector);
         return new NextLexStateImpl(name, tmp, State.ACCEPT, this.input);
+    }
+
+    public LexState acceptNr(Type name, LexPair detector) {
+        List<LexPair> tmp = new ArrayList<>();
+        tmp.add(detector);
+        return new EpsilonLexStateImpl(name, tmp, State.ACCEPT, this.input);
+    }
+
+    public static LexState atEnd(LexState src) {
+        return new EpsilonLexStateImpl(src.name(),
+                                       Collections.emptyList(),
+                                       State.ACCEPT,
+                                       CharInput.stub());
     }
 }

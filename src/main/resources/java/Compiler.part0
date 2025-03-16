@@ -12,7 +12,7 @@ import java.io.*;
 import java.util.*;
 
 public class Compiler {
-	private static final Logger LOG = LoggerFactory.getLogger(Compiler.class);
+	private static Logger LOG;
     public static VerboseLevel verbose = new VerboseLevel();
     private static boolean debug = false;
     private static boolean onlyLex = false;
@@ -29,7 +29,6 @@ public class Compiler {
     
     public static void main(String[] args) {
         int state = 0;
-        Lex lexer = null;
         String sourceFileName = null;
         
         if(args.length == 0) {
@@ -55,25 +54,26 @@ public class Compiler {
                     printUsage();
                     return;
                 } else {
-                    LOG.info("Unknown parameter: {}", p);
+                    System.out.println("Unknown parameter: " + p);
                     printUsage();
                     return;
                 }
                 break;
             }
             case 2: { // file compile
-                CharInput in = CharInput.of(new File(p));
-                lexer = Lex.newInstance(in, verbose);
+                sourceFileName = p;
                 state = 0;
                 break;
             }
             }
         }
-        if(null == lexer) {
+        if(null == sourceFileName) {
             return;
         }
-        configureConsoleLogger();
+        LOG = configureConsoleLogger();
 
+        CharInput in = CharInput.ofFile(new File(sourceFileName));
+        Lex lexer = Lex.newInstance(in, verbose);
         if(onlyLex) {
             while(lexer.hasNext()) {
                 LOG.info("<  {}", lexer.next());
@@ -103,7 +103,7 @@ public class Compiler {
         }
     }
 
-    private static void configureConsoleLogger() {
+    private static Logger configureConsoleLogger() {
         LoggerContext logCtx = (LoggerContext)LoggerFactory.getILoggerFactory();
 
         PatternLayoutEncoder logEncoder = new PatternLayoutEncoder();
@@ -126,5 +126,6 @@ public class Compiler {
         }
         root.setAdditive(false);
         root.addAppender(logConsoleAppender);
+        return LoggerFactory.getLogger(Compiler.class);
     }
 }

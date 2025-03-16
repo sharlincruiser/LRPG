@@ -3,13 +3,22 @@
 import java.io.File;
 
 public interface CharInput extends AutoCloseable {
-    char getChar();
+    char peek();
+    void next();
     String get();
     void putBack();
     boolean isReady();
     StringBuilder info(StringBuilder sb);
     
-    static CharInput of(File f) {
-        return FileCharInputImpl.of(f);
+    static CharInput ofFile(File src) {
+        return CharInputImpl.ofFile(src);
+	}
+
+    static CharInput ofString(String src) {
+        return CharInputImpl.ofString(src);
+	}
+
+    static CharInput stub() {
+        return StubCharInputImpl.INSTANCE;
     }
 }
