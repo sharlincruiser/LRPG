@@ -42,7 +42,7 @@ public class SSA {
     private String varName;
     private String arg1;
     private String arg2;
-    private String comment;
+    private String comment; // todo replace with StringBuilder
     private boolean modifiable = true;
 
     private SSA() {
@@ -98,13 +98,22 @@ public class SSA {
         return this;
     }
 
+    public SSA addComment(String comment) {
+        if(null == this.comment) {
+            this.comment = comment;
+        } else {
+            this.comment = this.comment + " / " + comment;
+        }
+        return this;
+    }
+
     public String gen() {
         return String.format(this.pattern, this.varName, this.arg1, this.arg2);
     }
     public String gen(Function<String, String> commentModify) {
-        String tmp = String.format(this.pattern, this.varName, this.arg1, this.arg2);
+        String tmp = this.gen();
         if(null != this.comment) {
-            return tmp + commentModify.apply(comment);
+            return tmp + commentModify.apply(this.comment);
         }
         return tmp;
     }

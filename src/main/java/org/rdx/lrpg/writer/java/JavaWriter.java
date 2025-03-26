@@ -496,7 +496,11 @@ public class JavaWriter {
             bw.write("\n");
             WriterUtil.writeFile2File("java/LexUtil.part2", bw);
             for(SSA line : lg.getCodeSequence()) {
-                bw.write("        " + line.gen(JavaWriter::javaComment) + "\n");
+                if(App.verbose) {
+                    bw.write("        " + line.gen(JavaWriter::javaComment) + "\n");
+                } else {
+                    bw.write("        " + line.gen() + "\n");
+                }
             }
             WriterUtil.writeFile2File("java/LexUtil.part3", bw);
         } catch(Exception exc) {
@@ -611,14 +615,4 @@ public class JavaWriter {
             exc.printStackTrace();
         }
     }
-
-    // private static Map<String, Set<String>> buildRestoreTable(List<Set<Lr1Item>> lr1set) {
-    //     Map<String, Set<String>> tmp = new HashMap<>();
-    //     for(Set<Lr1Item> level0 : lr1set) {
-    //         for(Lr1Item level1 : level0) {
-                
-    //         }
-    //     }
-    //     return tmp;
-    // }
 }

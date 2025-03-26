@@ -1,7 +1,7 @@
 ;;; lrpg mode
 
 (defvar lrpg-keywords nil "lrpg keywords")
-(setq lrpg-keywords '("KEYWORDS" "SINGLE" "CLASS"))
+(setq lrpg-keywords '("KEYWORDS" "SINGLE" "CLASS" "COMMENT"))
 
 (defvar lrpg-constants nil "lrpg constants")
 (setq lrpg-constants '("end"))
@@ -16,7 +16,7 @@
             xnonterm-regex)
         (setq xconstants-regex (regexp-opt lrpg-constants 'words))
         (setq xkeywords-regex (regexp-opt lrpg-keywords 'words))
-        (setq xfunctions-regex (regexp-quote "~code"))
+        (setq xfunctions-regex (regexp-quote "~code" "~lex"))
         (setq xstring-regex (rx "`" (0+ (or letter "_" "*" ":" "+" "{" "}" digit)) "`"))
         (setq xnonterm-regex (rx (1+ (or letter "_" "'" digit)) (0+ " ") "::="))
         
