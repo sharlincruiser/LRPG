@@ -2,7 +2,6 @@
 public enum State {
     ACCEPT,
     NEXT,
-    BACK,
     ERROR,
     SELF
 }

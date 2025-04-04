@@ -3,4 +3,4 @@ public enum Type {
     KW, 
     SIGN,
     NA,
-
+    COMMENT,

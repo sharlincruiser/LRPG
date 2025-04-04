@@ -37,6 +37,11 @@ public class EpsilonLexStateImpl implements LexState {
     }
 
     @Override
+    public void scanNext() {
+        return;
+    }
+    
+    @Override
     public LexState nextState() {
         char c = this.input.peek();
         for(LexPair f : this.detectors) {

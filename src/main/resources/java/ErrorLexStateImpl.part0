@@ -19,6 +19,10 @@ public final class ErrorLexStateImpl implements LexState {
         return;
     }
     @Override
+    public void scanNext() {
+        return;
+    }
+    @Override
     public LexState nextState() {
         return this;
     }

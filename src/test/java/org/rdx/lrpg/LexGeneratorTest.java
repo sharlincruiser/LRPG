@@ -7,11 +7,12 @@ import java.util.*;
 import java.util.Arrays;
 
 public class LexGeneratorTest {
-    private static String[] sin = new String[]{"(",")",",","{","}","=",".","[","]","@",":",">","<","!","-"};
-    private static String[] kw = new String[]{"if", "else", "for", "while"};
-    private static String[] tkns = new String[]{"STR", "FLOAT", "NUM", "ID"};
     
     private Builder defaultBuilder() {
+        String[] sin = new String[]{"(",")",",","{","}","=",".","[","]","@",":",">","<","!","-"};
+        String[] kw = new String[]{"if", "else", "for", "while"};
+        String[] tkns = new String[]{"STR", "FLOAT", "NUM", "ID"};
+         
         Builder b = new Builder();
         b.kwSubset("ID");
         Arrays.stream(kw).forEach(b::keyword);

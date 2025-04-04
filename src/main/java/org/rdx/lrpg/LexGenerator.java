@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 // а продолжаться по другому. и всего два квантификатора
 
 public class LexGenerator {
+    private static final String EOL = "\n";
     private static final String funcPrefix = "v";
     private static final String pairPrefix = "p";
     private static final String statePrefix = "s";
@@ -22,7 +23,7 @@ public class LexGenerator {
     private final Map<String, List<String>> lexDef;
     private final String kwSubset;
     private final List<String> commentDef;
-    
+  
     private final VarName vFunc = new VarName(funcPrefix);
     private final VarName vPair = new VarName(pairPrefix);
     private final VarName vState = new VarName(statePrefix);
@@ -39,8 +40,15 @@ public class LexGenerator {
         this.kws = Collections.unmodifiableSet(builder.getKws());
         this.singleSign = Collections.unmodifiableSet(builder.getSingleSign());
         this.sClass = Collections.unmodifiableSet(builder.getSClass());
-        this.commentDef = builder.getLexDef().remove("COMMENT");
+        List<String> tmpCommentDef = builder.getLexDef().remove("COMMENT");
         builder.getLexDefOrder().remove("COMMENT");
+        if(tmpCommentDef != null && !tmpCommentDef.isEmpty()) {
+            // TODO надо учитывать что оно может быть описано в нескольких строках
+            this.commentDef = this.splitDefinition(
+                tmpCommentDef.get(0).replaceAll("\\\\", ""));
+        } else {
+            this.commentDef = Collections.emptyList();
+        }
         this.lexDef = Collections.unmodifiableMap(builder.getLexDef());
         this.lexDefOrder = Collections.unmodifiableList(builder.getLexDefOrder());
         this.kwSubset = builder.getKwSubset();
@@ -48,6 +56,10 @@ public class LexGenerator {
 
     private boolean isValidVarName(String varName) {
         return null != varName && prefixes.contains(varName.charAt(0));
+    }
+
+    public List<String> getCommentDef() {
+        return this.commentDef;
     }
     
     public boolean validate() {
@@ -90,10 +102,14 @@ public class LexGenerator {
             vars.add(item.getVarName());
         }
 
+        vars.removeAll(predefinedNames);
         for(SSA item : this.sequence) {
             if(vars.isEmpty()) {
                 break;
             }
+
+            // + в некоторых случаях надо проверять varName
+            
             if(vars.contains(item.getArg1())) {
                 vars.remove(item.getArg1());
             }
@@ -101,7 +117,7 @@ public class LexGenerator {
                 vars.remove(item.getArg2());
             }
         }
-        vars.removeAll(predefinedNames);
+
         if(!vars.isEmpty()) {
             // TODO ну учитывается использование переменных в стартовом сотоянии. добавить
             for(String s : vars) {
@@ -188,7 +204,15 @@ public class LexGenerator {
             this.simVarTable.put(this.tname, lastState);
         }
 
-        stack.peek().setPattern(Code.nrPattern);
+        // если в утверждении последний символ - квантификатор
+        // то ограничением служит следующий не попадающий под условия символ.
+        // и его читать не надо. соотв. изменим последний переход на эпсилон.
+        // иначе - добаляем переход в начальное состояние с чтением символа
+        if(isQuantifier(namei[namei.length - 1])) {
+            stack.peek().setPattern(Code.nrPattern);
+        } else {
+            stack.peek().setArg2(Code.startState);
+        }
         
         while(!stack.isEmpty()) {
             SSA newSsa = stack.pop();
@@ -205,40 +229,52 @@ public class LexGenerator {
             && this.simVarTable.containsKey(n);
     }
 
-    private static boolean isQuantifier(String[] arr, int index) {
+    private static boolean isQuantifier(String x) {
+        return x.length() == 1 && (x.charAt(0) == '*' || x.charAt(0) == '+');
+    }
+    private static boolean isNextQuantifier(String[] arr, int index) {
         if(index + 1 >= arr.length) {
             return false;
         }
-        String src = arr[index + 1];
-        return src.length() == 1 && (src.charAt(0) == '*' || src.charAt(0) == '+');
+        return isQuantifier(arr[index + 1]);
     }
         
-    // вырисовывается проблема последовательности создания переходов и состояний.
     private void scanTokenDefinitionParts(int i,String[] namei,LinkedList<SSA> stack) {
         String n = namei[i];
         Log.debug("Def " + n);
         boolean isDefinition = this.isSymClassDefinition(n);
+        String nxt = EOL;
+        
         if("+".equals(n)) {
-            this.pushOneOrMore(namei[i - 1], stack);
+            if(i + 1 < namei.length) {
+                nxt = namei[i + 1];
+            }
+            this.pushOneOrMore(namei[i - 1], nxt, stack);
             
         } else if("*".equals(n)) {
-            this.pushZeroOrMore(namei[i - 1], stack);
+            if(i + 1 < namei.length) {
+                nxt = namei[i + 1];
+            }
+            this.pushZeroOrMore(namei[i - 1], nxt, stack);
             
         } else if(n.charAt(0) == '[' && n.charAt(n.length() - 1) == ']') {
-            this.scanGroup(n, stack);
-
+            String fg = this.buildGroup(n);
+            if(!isNextQuantifier(namei, i)) {
+                this.addStep(fg, stack, fg);
+            }
+            
         } else if(".".equals(n)) {
-            if(!isQuantifier(namei, i)) {
+            if(!isNextQuantifier(namei, i)) {
                 this.addStep("anySym", stack, "any symbol");
             }
             
         } else if(this.lexDef.containsKey(n) && this.simVarTable.containsKey(n)) {
-            if(!isQuantifier(namei, i)) {
+            if(!isNextQuantifier(namei, i)) {
                 this.addStep(n, stack, n + " predefined");
             } 
             
         } else if(!this.lexDef.containsKey(n) && !this.classVarTable.containsKey(n)) {
-            if(!isQuantifier(namei, i)) {
+            if(!isNextQuantifier(namei, i)) {
                 this.addStep(n, stack, n + " not def");
             }
 
@@ -258,11 +294,11 @@ public class LexGenerator {
         this.scanTokenDefinitionParts(i, namei, stack);
     }
 
-    // TODO добавить диапазон - 
-    private void scanGroup(String group,LinkedList<SSA> stack) {
+    // TODO добавить диапазон -
+    // TODO добавить возможность экранирования символов
+    private String buildGroup(String group) {
         if(this.simVarTable.containsKey(group)) {
-            this.modifyTop(this.simVarTable.get(group), stack);
-            return;
+            return this.simVarTable.get(group);
         }
 
         String content = group.substring(1, group.length() - 1);
@@ -273,33 +309,32 @@ public class LexGenerator {
 
         for(int i = 0; i < content.length(); i++) {
             char n = content.charAt(i);
+            String strN = String.valueOf(n);
+            
             if('^' == n) {
                 mode = 1;
                 pro = tmp.pop();
                 continue;
             }
             if(0 == mode) {
-                String name = this.orSpecial(n, Code.ofSym(null, String.valueOf(n)).comment(group));
-                tmp.push(name);
+                tmp.push(
+                    this.functionGetOrNew(n, Code.ofSym(null, strN).comment(group)));
                 if(tmp.size() > 1) {
-                    String vn = this.vFunc.newName();
-                    this.functions.add(Code.or(vn, tmp.pop(), tmp.pop()).comment(group));
-                    tmp.push(vn);
+                    tmp.push(
+                        this.newFunction(
+                            Code.or(null, tmp.pop(), tmp.pop()).comment(group)));
                 }
             } else {
-                String element = String.valueOf(n);
-                String name = this.functionGetOrNew("!"+element,
-                                                    Code.not(null, element).comment(group));
-                tmp.push(name);
+                tmp.push(
+                    this.notFunctionGetOrNew(strN, Code.ofSym(null, strN).comment(group)));
                 if(tmp.size() > 1) {
-                    String vn = this.vFunc.newName();
-                    this.functions.add(Code.and(vn,tmp.pop(),tmp.pop()).comment(group));
-                    tmp.push(vn);
+                    tmp.push(
+                        this.newFunction(
+                            Code.and(null,tmp.pop(),tmp.pop()).comment(group)));
                 }
             }
         }
-        // нужна проверка что стек содержит только один элемент
-        // в ином случае мы собираем что то не то
+
         if(0 == mode) {
             pro = tmp.pop();
         }
@@ -321,6 +356,7 @@ public class LexGenerator {
             groupFunctionName = pro;
         }
         this.simVarTable.put(group, groupFunctionName);
+        return groupFunctionName;
     }
 
     private void handleDefinition(String item) {
@@ -384,7 +420,17 @@ public class LexGenerator {
         return result;
     }
 
-    private void pushOneOrMore(String src, LinkedList<SSA> stack) {
+    // квантификаторы трактовать как:
+    // описываемое количество символов до ограничителя
+    // ограничителем является:
+    // либо символ не описываемый опорным символом
+    // либо символ идущий следующим после квантификатора(можетт быть концом строки)
+    // подобное поведение лучше всего описывает ситуации когда квантификатор в середине выражения
+    // и в конце.
+    // т.е. надо учитывать и конец строки как конец сканирования и следующий символ явно заданный
+    // так и условие вида - не описывается опорным символом или выражением
+
+    private void pushOneOrMore(String src, String nxt, LinkedList<SSA> stack) {
         String one = this.vState.newName();
         SSA oneSsa = Code.ofState(one, this.tname).comment("+").addComment("oneSsa");
         SSA start = this.stepTo(src, one).comment("+").addComment("start");
@@ -393,28 +439,35 @@ public class LexGenerator {
 
         stack.push(start);
         stack.push(oneSsa);
-        this.pushZeroOrMore(src, stack, "+");
+        this.pushZeroOrMore(src, nxt, stack, "+");
     }
 
-    private void pushZeroOrMore(String src, LinkedList<SSA> stack) {
-        this.pushZeroOrMore(src, stack, "*");
+    private void pushZeroOrMore(String src, String nxt, LinkedList<SSA> stack) {
+        this.pushZeroOrMore(src, nxt, stack, "*");
     }
-    private void pushZeroOrMore(String src, LinkedList<SSA> stack, String cmt) {
+    private void pushZeroOrMore(String src, String nxt, LinkedList<SSA> stack, String cmt) {
         String sName = this.vState.newName();
         String doneStateName = this.vState.newName();
         SSA onePlus = Code.ofStateSelf(sName).comment(cmt).addComment("onePlus");
-        SSA doneState = Code.ofState(doneStateName, this.tname).comment(cmt).addComment("done");
-        SSA repeat = this.stepTo(src, sName).comment(cmt).addComment("repeat");
-        SSA done = this.stepToNot(src, doneStateName).comment(cmt).addComment("done"); // pair
+        SSA doneState = Code.epsilon(doneStateName, this.tname).comment(cmt).addComment("done");
+        SSA repeat = this.stepTo(src, onePlus).comment(cmt).addComment("repeat");
+        //ограничитель
+        SSA done = this.stepTo(nxt, doneState).comment(cmt).addComment("done on next");
+        SSA restrict = this.stepToNot(src, doneState).comment(cmt).addComment("done on prev");
 
         String lpName = this.vPair.newName();
-        SSA lst = Code.ofList(lpName, repeat, done).comment(cmt);
+        SSA lst = Code.ofList(lpName,
+                              String.join(",",
+                                          done.getVarName(),
+                                          restrict.getVarName(),
+                                          repeat.getVarName())).comment(cmt);
         this.modifyTop(lpName, stack); // прицепимся к последнему состоянию
 
         stack.push(lst);
         stack.push(repeat);
         stack.push(onePlus);
         stack.push(done);
+        stack.push(restrict);
         stack.push(doneState);
     }
 
@@ -454,46 +507,64 @@ public class LexGenerator {
         stack.push(state);
     }
 
+    private SSA stepTo(String on, SSA state) {
+        return this.stepTo(on, state.getVarName());
+    }
     private SSA stepTo(String on, String stateName) {
         String onFunc = this.functionGetOrNew(on, Code.ofSym(null, on));
         String pName = this.vPair.newName();
         return Code.ofPair(pName, onFunc, stateName);
     }
-
+    private SSA stepToNot(String on, SSA state) {
+        return this.stepToNot(on, state.getVarName());
+    }
     private SSA stepToNot(String on, String stateName) {
         String notOnFunc = this.notFunctionGetOrNew(on, Code.not(null, on));
         String pName = this.vPair.newName();
         return Code.ofPair(pName, notOnFunc, stateName);
     }
 
-    //выбор между специальными символами и просттыми
-    private String orSpecial(char n, SSA newSsa) {
+    private String functionGetOrNew(char n, SSA definition) {
         if('.' == n) {
             return "anySym";
         }
-
-        return this.functionGetOrNew(String.valueOf(n), newSsa);
+        return this._functionGetOrNew(String.valueOf(n), definition);
+    }
+    private String functionGetOrNew(String name, SSA definition) {
+        if(name.length() == 1 && '.' == name.charAt(0)) {
+            return "anySym";
+        }
+        return this._functionGetOrNew(name, definition);
     }
 
-    // на самом деле name это символ или набор символов описывающий функцию распознавания
-    private String functionGetOrNew(String name, SSA definition) {
+    private String _functionGetOrNew(String name, SSA definition) {
         String fName = this.simVarTable.get(name);
-        if(null == fName) {
-            if(null == definition.getVarName()) {
-                fName = this.vFunc.newName();
-                definition.setVarName(fName);
-            } else {
-                fName = definition.getVarName();
-            }
-            this.functions.add(definition);
-            this.simVarTable.put(name, fName);
+        if(null != fName) {
+            return fName;
         }
+        
+        if(null == definition.getVarName()) {
+            fName = this.vFunc.newName();
+            definition.setVarName(fName);
+        } else {
+            fName = definition.getVarName();
+        }
+        this.functions.add(definition);
+        this.simVarTable.put(name, fName);
+
         return fName;
     }
     // inverse
     private String notFunctionGetOrNew(String name, SSA definition) {
-        String onFunc = this.functionGetOrNew(name, Code.ofSym(null, name));
+        String onFunc = this.functionGetOrNew(name, definition);
         return this.functionGetOrNew("!" + onFunc, Code.not(null, onFunc));
+    }
+
+    private String newFunction(SSA f) {
+        String vn = this.vFunc.newName();
+        f.setVarName(vn);
+        this.functions.add(f);
+        return vn;
     }
     
     public String getKwSubset() {
@@ -501,6 +572,7 @@ public class LexGenerator {
     }
     
     private static class Code {
+        public static final String startState = "startState";
         public static final String nrPattern = "LexState %s = stateBuilder.acceptNr(Type.%s, startState);";
             
         static SSA unmodifiable(SSA src, String varName, String arg1, String arg2) {
@@ -528,6 +600,8 @@ public class LexGenerator {
         static SSA ofSym(String varName, String arg1) {
             if(arg1.equals("'")) {
                 arg1 = "\\'";
+            } else if(arg1.equals("\n")) {
+                arg1 = "\\n";
             }
             return unmodifiable(
                 SSA.of("LexFunction %s = LexFunction.ofSym('%s');", varName, arg1),
@@ -538,6 +612,8 @@ public class LexGenerator {
             if(arg1.length() == 1) {
                 if(arg1.equals("'")) {
                     arg1 = "\\'";
+                } else if(arg1.equals("\n")) {
+                    arg1 = "\\n";
                 }
                 return unmodifiable(
                     SSA.of("LexFunction %s = LexFunction.notSym('%s');", varName, arg1),
@@ -603,7 +679,17 @@ public class LexGenerator {
                 arg1,
                 arg2);
         }
+        static SSA addList(SSA var, SSA arg1) {
+            return addList(var.getVarName(), arg1.getVarName());
+        }
+        static SSA addList(String varName, String arg1) {
+            return unmodifiable(
+                SSA.of("%s.add(%s);", varName, arg1),
+                varName,
+                arg1);
+        }
         static SSA ofList(String varName, String listArg) {
+            // в этом случае проверка на использование провалится
             return SSA.of("List<LexPair> %s = LexPair.ofList(%s);", varName, listArg).unmodifiable();
         }
         
@@ -658,6 +744,10 @@ public class LexGenerator {
         static SSA ofState(String varName, String arg1) {
             return SSA.of("LexState %s = stateBuilder.of(Type.%s, %s);", varName, arg1);
         }
+        static SSA epsilon(String varName, String arg1) {
+            return SSA.of("LexState %s = stateBuilder.acceptNr(Type.%s, %s);", varName, arg1);
+        }
+
         static SSA ofStateSelf(String varName) {
             return unmodifiable(
                 SSA.of("LexState %s = LexState.self();", varName),

@@ -4,6 +4,7 @@ public interface LexState {
     void addTr(LexPair tr);
     State itIs();
     Type name();
+    void scanNext();
 
     static LexState error() {
         return ErrorLexStateImpl.INSTANCE;

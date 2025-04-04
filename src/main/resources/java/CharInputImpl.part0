@@ -82,13 +82,6 @@ public class CharInputImpl implements CharInput {
     }
 
     @Override
-    public void putBack() {
-        if(this.position > 0) {
-            this.position--;
-        }
-    }
-
-    @Override
     public void next() {
         this.position++;
         this.read();
@@ -132,6 +125,32 @@ public class CharInputImpl implements CharInput {
         }
     }
 
+    @Override
+    public boolean lookaheadStr(String str) {
+        if(null == str) {
+            return false;
+        }
+        return this.buffer.indexOf(str, this.from) == this.from;
+    }
+
+    @Override
+    public void tillEOL() {
+        this.position = this.buffer.length() - 1;
+    }
+
+    // либо дойдет до требуемого символа и остановиться либо до конца потока если нет такой комбинации
+    @Override
+    public void repositionTo(String str) {
+        int end = this.buffer.indexOf(str, this.position);
+        while(end < 0 && this.isReady()) {
+            this.buffer += this.preemption;
+            this.position = this.bufferLength;
+            this.bufferLength += this.preemption.length();
+            this.preemption = this.safeReadLine();
+            end = this.buffer.indexOf(str, this.position);
+        }
+    }
+    
     private CharInput read() {
         if(this.noMoreLines) {
             return this;
@@ -147,7 +166,11 @@ public class CharInputImpl implements CharInput {
             this.preemption = this.safeReadLine();
             if(null == this.preemption) {
                 this.noMoreLines = true;
+            } else {
+                // следует рассмотреть возможность читать просто блоками по Х символов
+                this.preemption += "\n";
             }
+            
             this.position = 0;
             this.from = 0;
         }

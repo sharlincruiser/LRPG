@@ -18,16 +18,24 @@ public final class StubCharInputImpl implements CharInput {
         return "";
     }
     @Override
-    public void putBack() {
-        return;
-    }
-    @Override
     public boolean isReady() {
         return false;
     }
     @Override
     public StringBuilder info(StringBuilder sb) {
         return sb;
+    }
+    @Override
+    public boolean lookaheadStr(String str) {
+        return false;
+    }
+    @Override
+    public void repositionTo(String str) {
+        return;
+    }
+    @Override
+    public void tillEOL() {
+        return;
     }
     @Override
     public void close() {

@@ -453,7 +453,8 @@ public class JavaWriter {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n", packageStr));
             WriterUtil.writeFile2File("java/Type.part0", bw);
-            bw.write(String.join(",\n", gr.getSClass()));
+            bw.write("    ");
+            bw.write(String.join(",\n    ", gr.getSClass()));
             bw.write("\n}");
         } catch(Exception exc) {
             exc.printStackTrace();
@@ -493,7 +494,66 @@ public class JavaWriter {
             
             WriterUtil.writeFile2File("java/LexUtil.part1", bw);
             bw.write(String.format("        \"%s\"", String.join("\", \"", gr.getKeywords())));
-            bw.write("\n");
+            bw.write("\n                     ));\n");
+            // взять все первые символы из начала комментария.
+            // если их 1 то процедура одна и отсутствует suspicionComment
+            // иначе другая и присутствует suspicionComment
+            // если есть блочный комментарий - записать не нули в соотв поля
+            if(lg.getCommentDef() == null) {
+                bw.write("    public static final String commentLine = null;\n");
+                bw.write("    public static final String commentStartBlock = null;\n");
+                bw.write("    public static final String commentEndBlock = null;\n");
+                bw.write("    public static boolean suspectComment(char c) {\n");
+                bw.write("        return false;\n");
+                bw.write("    }\n");
+                
+            } else {
+                Set<String> cbegin = new HashSet<>();
+                for(String s : lg.getCommentDef()) {
+                    cbegin.add(String.valueOf(s.charAt(0)));
+                }
+                String aCmt = "null";
+                String bCmt = "null";
+                String cCmt = "null";
+                
+                for(String s : lg.getCommentDef()) {
+                    int pos = s.indexOf(" ");
+                    if(pos < 0) {
+                        aCmt = "\""+s+"\"";
+                    } else {
+                        bCmt = "\""+s.substring(0, pos)+"\"";
+                        cCmt = "\""+s.substring(pos + 1)+"\"";
+                    }
+                }
+                 bw.write("    public static final String commentLine = ");
+                 bw.write(aCmt);
+                 bw.write(";\n    public static final String commentStartBlock = ");
+                 bw.write(bCmt);
+                 bw.write(";\n    public static final String commentEndBlock = ");
+                 bw.write(cCmt);
+                 bw.write(";\n");
+                 
+                if(cbegin.size() == 1) {
+                    bw.write("    public static boolean suspectComment(char c) {\n");
+                    bw.write("        return '");
+                    bw.write(String.valueOf(lg.getCommentDef().get(0).charAt(0)));
+                    bw.write("' == c;\n");
+                    bw.write("    }\n");
+                } else { // > 1
+                    bw.write("    private static final char[] suspicionComment = new char[]{'");
+                    bw.write(String.join("','", cbegin));
+                    bw.write("'};\n");
+                    bw.write("    public static boolean suspectComment(char c) {\n");
+                    bw.write("        for(int i = 0; i < suspicionComment.length; i++) {\n");
+                    bw.write("            if(suspicionComment[i] == c) {\n");
+                    bw.write("                return true;\n");
+                    bw.write("            }\n");
+                    bw.write("        }\n");
+                    bw.write("        return false;\n");
+                    bw.write("    }\n");
+                }
+            }
+            
             WriterUtil.writeFile2File("java/LexUtil.part2", bw);
             for(SSA line : lg.getCodeSequence()) {
                 if(App.verbose) {

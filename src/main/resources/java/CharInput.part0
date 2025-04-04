@@ -6,9 +6,11 @@ public interface CharInput extends AutoCloseable {
     char peek();
     void next();
     String get();
-    void putBack();
     boolean isReady();
     StringBuilder info(StringBuilder sb);
+    boolean lookaheadStr(String src);
+    void repositionTo(String src);
+    void tillEOL();
     
     static CharInput ofFile(File src) {
         return CharInputImpl.ofFile(src);

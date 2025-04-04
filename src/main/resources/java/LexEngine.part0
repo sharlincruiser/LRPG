@@ -61,9 +61,21 @@ public class LexEngine implements Lex {
     private Token innerNext() {
         try {
             while(this.in.isReady()) {
-                this.accept = this.accept.nextState();
-                while(State.NEXT == this.accept.itIs() || State.BACK == this.accept.itIs()) {
+                if(LexUtil.suspectComment(this.in.peek())) {
+                    if(this.in.lookaheadStr(LexUtil.commentLine)) {
+                        this.in.tillEOL();
+                        return Token.of(Type.COMMENT, this.in.get());
+                    
+                    } else if(this.in.lookaheadStr(LexUtil.commentStartBlock)) {
                     this.in.next();
+                        this.in.repositionTo(LexUtil.commentEndBlock);
+                        return Token.of(Type.COMMENT, this.in.get());
+                    }
+                }
+                
+                this.accept = this.accept.nextState();
+                while(State.NEXT == this.accept.itIs()) {
+                    this.accept.scanNext();
                     if(!this.in.isReady()) {
                         this.accept = LexStateBuilder.atEnd(this.accept);
                         break;
@@ -79,7 +91,7 @@ public class LexEngine implements Lex {
                     this.in.next();
                 }
                 
-                String rst = in.get();
+                String rst = this.in.get();
                 LOG.debug("Scan '{}' in {}:{}", rst, this.accept.name(), this.accept.itIs());
                     
                 if(Type.NA == this.accept.name()) {
