@@ -6,6 +6,34 @@ import java.io.*;
 public class CharInputImpl implements CharInput {
     private static final Logger LOG = LoggerFactory.getLogger(CharInputImpl.class);
     
+    public static CharInput ofFile(File src) {
+        try{
+            return of(new FileInputStream(src));
+        } catch(Exception exc) {
+            LOG.error("Open file error", exc);
+            return null;
+        }
+	}
+
+    public static CharInput ofString(String src) {
+        try{
+            return of(new ByteArrayInputStream(src.getBytes()));
+        } catch(Exception exc) {
+            LOG.error("Read string error", exc);
+            return null;
+        }
+	}
+
+    public static CharInput of(InputStream in) throws Exception {
+        return of("~", in);
+	}
+
+    public static CharInput of(String name, InputStream in)  throws Exception {
+        InputStreamReader isr = new InputStreamReader(in);
+        BufferedReader reader = new BufferedReader(isr);
+        return new CharInputImpl(name, isr, reader, in).read();
+	}
+
     private String fileName;
     private InputStreamReader isr;
     private BufferedReader reader;
@@ -18,30 +46,6 @@ public class CharInputImpl implements CharInput {
     private String preemption = "";
     private String last = null;
     private int bufferLength = 0;
-
-    public static CharInput ofFile(File src) {
-        try{
-            InputStream in = new FileInputStream(src);
-            InputStreamReader isr = new InputStreamReader(in);
-            BufferedReader reader = new BufferedReader(isr);
-            return new CharInputImpl(src.getName(), isr, reader, in).read();
-        } catch(Exception exc) {
-            LOG.error("Open file error", exc);
-            return null;
-        }
-	}
-
-    public static CharInput ofString(String src) {
-        try{
-            InputStream in = new ByteArrayInputStream(src.getBytes());
-            InputStreamReader isr = new InputStreamReader(in);
-            BufferedReader reader = new BufferedReader(isr);
-            return new CharInputImpl("~", isr, reader, in).read();
-        } catch(Exception exc) {
-            LOG.error("Read string error", exc);
-            return null;
-        }
-	}
     
     // пока что тут сильное предположение что токены не могут содержать перенос строки
     private CharInputImpl(String fileName,

@@ -3,7 +3,9 @@
         List<LexPair> startState = new ArrayList<>();
         LexState ignore = stateBuilder.accept(Type.NA, startState);
         LexFunction space = LexFunction.ofSym(' ');
+        LexFunction inl = LexFunction.ofSym('\n');
         startState.add(LexPair.of(space, ignore));
+        startState.add(LexPair.of(inl, ignore));
         LexState acceptSingle = stateBuilder.accept(Type.SIGN, startState);
         for(int i = 0; i < single.length; i++) {
             startState.add(LexPair.of(LexFunction.ofSym(single[i]), acceptSingle));
