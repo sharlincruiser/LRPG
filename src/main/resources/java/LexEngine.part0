@@ -87,9 +87,7 @@ public class LexEngine implements Lex {
                     this.hasError = true;
                     break;
                 }
-                if(Type.SIGN == this.accept.name() || Type.NA == this.accept.name()) {
-                    this.in.next();
-                }
+                this.accept.scanNext();
                 
                 String rst = this.in.get();
                 LOG.debug("Scan '{}' in {}:{}", rst, this.accept.name(), this.accept.itIs());

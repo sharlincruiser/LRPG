@@ -13,23 +13,58 @@
             xkeywords-regex
             xfunctions-regex
             xstring-regex
-            xnonterm-regex)
+            xnonterm-regex
+            xcomment-regex)
         (setq xconstants-regex (regexp-opt lrpg-constants 'words))
         (setq xkeywords-regex (regexp-opt lrpg-keywords 'words))
-        (setq xfunctions-regex (regexp-quote "~code" "~lex"))
+        (setq xfunctions-regex (regexp-opt '("~code" "~lex")))
         (setq xstring-regex (rx "`" (0+ (or letter "_" "*" ":" "+" "{" "}" digit)) "`"))
         (setq xnonterm-regex (rx (1+ (or letter "_" "'" digit)) (0+ " ") "::="))
+        (setq xcomment-regex (rx "##" (1+ not-newline)))
         
         (list (cons xconstants-regex 'font-lock-constant-face)
               (cons xfunctions-regex 'font-lock-function-name-face)
               (cons xkeywords-regex 'font-lock-keyword-face)
               (cons xstring-regex 'font-lock-preprocessor-face)
-              (cons xnonterm-regex 'font-lock-variable-name-face))))
+              (cons xnonterm-regex 'font-lock-variable-name-face)
+              (cons xcomment-regex 'font-lock-comment-face)
+              )))
+
+(defun prev-line-copy ()
+  (let ((this (point))
+        (pline nil))
+    (forward-line -1)
+    (setq pline
+          (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+    (goto-char this)
+    pline))
+
+(defun this-line-copy ()
+  (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+
+(defun lrpg-indent ()
+  (let* ((this-content (this-line-copy))
+         (base (string-match "::=" this-content))
+         (follow (string-match "|" this-content)))
+    (if (and (not base) follow)
+        (let* ((prev-content (prev-line-copy))
+              (prev-base (string-match "::=" prev-content))
+              (prev-follow (string-match "|" prev-content))
+              (need (if prev-base (- (+ prev-base 2) follow) (- prev-follow follow))))
+          (if (not (= 0 need))
+              (let ((position (+ (point) need)))
+                (beginning-of-line)
+                (goto-char (+ (point) follow))
+                (if (> need 0)
+                    (insert-char ?\s need)
+                  (delete-char need))
+                (goto-char position)))))))
 
 ;;;###autoload
-(define-derived-mode lrpg-mode prog-mode "lrpg mode"
+(define-derived-mode lrpg-mode fundamental-mode "lrpg mode"
   "Major mode for LRPG Language"
-  (setq font-lock-defaults '((lrpg-fontlock))))
+  (setq font-lock-defaults '((lrpg-fontlock)))
+  (setq indent-line-function 'lrpg-indent))
 
 (add-to-list 'auto-mode-alist '("\\.bnf\\'" . lrpg-mode))
 

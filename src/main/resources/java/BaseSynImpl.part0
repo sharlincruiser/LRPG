@@ -40,6 +40,11 @@ public abstract class BaseSynImpl implements Syn {
     }
 
     // не стоит тут ничего делать до устаканивания синтаксиса.
+    //  прототип обработчика ошибок
+    // private Token err_(Lex lex, LrState cState, Token t) {
+    //     this.addMessage(lex.describeState() + " additional description");
+    //     return lex.next();
+    // }
     private Map<String, ErrorHandler> buildErrorHandlerTable() {
         Map<String, ErrorHandler> tmp = new HashMap<>();
         // todo
@@ -277,17 +282,16 @@ public abstract class BaseSynImpl implements Syn {
     }
 
     private Token restoreState(Lex lex, LrState cState, Token t, Token p) {
-        Integer inSy = this.gsIndex.get(t.getGrammarSymbol());
-        String key = "" + t.getValue() + cState.getState();
+        String key = t.getGrammarSymbol() + cState.getState();
         if(this.verbose.L0) {
             this.addMessage("Error case "+key);
         }
         ErrorHandler restorePhrase = this.getRestorePhrase(key);
-        this.addMessage(this.describeError(lex, cState, t, p));
-        if(null == restorePhrase) {
-            return this.restoreStatePanic(lex);
+        if(null != restorePhrase) {
+            return restorePhrase.restore(lex, cState, t);
         }
-        return restorePhrase.restore(lex, cState, t);
+        this.addMessage(this.describeError(lex, cState, t, p));
+        return this.restoreStatePanic(lex);
     }
     
     private Token restoreStatePanic(Lex lex) {
@@ -315,6 +319,25 @@ public abstract class BaseSynImpl implements Syn {
         LOG.info("Stack: ");
         for(LrState lr : this.stack) {
             LOG.info("    {}", lr.toString());
+        }
+    }
+
+    private ErrorHandler newHandler(String description) {
+        return new DefaultErrorHandler(description, this.message);
+    }
+    
+    private static class DefaultErrorHandler implements ErrorHandler {
+        private final String description;
+        private final List<String> link;
+        
+        public DefaultErrorHandler(String description, List<String> link) {
+            this.description = description;
+            this.link = link;
+        }
+        @Override
+        public Token restore(Lex lex, LrState cState, Token t) {
+            link.add(lex.describeState() + this.description);
+            return lex.next();
         }
     }
 }

@@ -453,7 +453,7 @@ public class JavaWriter {
             bw.write(generatedBy);
             bw.write(String.format("package %s;\n\n", packageStr));
             WriterUtil.writeFile2File("java/Type.part0", bw);
-            bw.write("    ");
+            bw.write("    \n");
             bw.write(String.join(",\n    ", gr.getSClass()));
             bw.write("\n}");
         } catch(Exception exc) {

@@ -1,5 +1,4 @@
 
-//import ?.LexFunction;
 
 public class AnyLexFunctionImpl implements LexFunction {
 

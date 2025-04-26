@@ -8,7 +8,7 @@ public class CharInputImpl implements CharInput {
     
     public static CharInput ofFile(File src) {
         try{
-            return of(new FileInputStream(src));
+            return of(src.getName(), new FileInputStream(src));
         } catch(Exception exc) {
             LOG.error("Open file error", exc);
             return null;
@@ -173,6 +173,7 @@ public class CharInputImpl implements CharInput {
             } else {
                 // следует рассмотреть возможность читать просто блоками по Х символов
                 this.preemption += "\n";
+                this.lineCounter++;
             }
             
             this.position = 0;
