@@ -69,6 +69,9 @@ public class Translator extends BaseSynImpl {
     protected boolean validateResult() {
         boolean result = true;
         // todo
+        if(!this.getMessages().isEmpty()) {
+            result = false;
+        }
         return result;
     }
 

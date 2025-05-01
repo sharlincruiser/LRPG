@@ -3,8 +3,8 @@
 (defvar lrpg-keywords nil "lrpg keywords")
 (setq lrpg-keywords '("KEYWORDS" "SINGLE" "CLASS" "COMMENT"))
 
-(defvar lrpg-constants nil "lrpg constants")
-(setq lrpg-constants '("end"))
+;;(defvar lrpg-constants nil "lrpg constants")
+;;(setq lrpg-constants '("end"))
 
 (defvar lrpg-fontlock nil "list for font-lock-defaults")
 
@@ -15,7 +15,7 @@
             xstring-regex
             xnonterm-regex
             xcomment-regex)
-        (setq xconstants-regex (regexp-opt lrpg-constants 'words))
+        (setq xconstants-regex  (rx ": end"))
         (setq xkeywords-regex (regexp-opt lrpg-keywords 'words))
         (setq xfunctions-regex (regexp-opt '("~code" "~lex")))
         (setq xstring-regex (rx "`" (0+ (or letter "_" "*" ":" "+" "{" "}" digit)) "`"))
@@ -31,13 +31,9 @@
               )))
 
 (defun prev-line-copy ()
-  (let ((this (point))
-        (pline nil))
+  (save-excursion
     (forward-line -1)
-    (setq pline
-          (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
-    (goto-char this)
-    pline))
+    (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
 
 (defun this-line-copy ()
   (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
