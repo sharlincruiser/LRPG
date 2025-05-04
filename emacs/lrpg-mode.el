@@ -32,11 +32,19 @@
 
 (defun prev-line-copy ()
   (save-excursion
-    (forward-line -1)
-    (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
+    (let ((break nil)
+          (content nil))
+      (while (and (not break) (= 0 (forward-line -1)))
+        (progn
+          (setq content
+                (string-trim-right
+                 (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
+          (if content (setq break t))))
+      content)))
 
 (defun this-line-copy ()
-  (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+  (string-trim-right
+   (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
 
 (defun lrpg-indent ()
   (let* ((this-content (this-line-copy))

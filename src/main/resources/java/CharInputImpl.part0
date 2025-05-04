@@ -152,6 +152,7 @@ public class CharInputImpl implements CharInput {
         int end = this.buffer.indexOf(str, this.position);
         while(end < 0 && this.isReady()) {
             this.buffer += this.preemption;
+            this.lineCounter++;
             this.position = this.bufferLength;
             this.bufferLength += this.preemption.length();
             this.preemption = this.safeReadLine();
@@ -170,9 +171,9 @@ public class CharInputImpl implements CharInput {
             }
 
             this.buffer = this.preemption;
+            this.lineCounter++;
             this.bufferLength = this.buffer.length();
             this.preemption = this.safeReadLine();
-            this.lineCounter++;
             if(null == this.preemption) {
                 this.noMoreLines = true;
             } else {
