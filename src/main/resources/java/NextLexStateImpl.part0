@@ -52,7 +52,13 @@ public class NextLexStateImpl implements LexState {
                 return f.state();
             }
         }
-        LOG.error("Unexpected symbol '{}' in {}", c, name);
+        String errMsg = this.input.info(new StringBuilder("Lexical error: "))
+            .append(": Unexpected symbol '")
+            .append(c)
+            .append("' in ")
+            .append(name)
+            .toString();
+        LOG.error(errMsg);
         return LexState.error();
     }
 }

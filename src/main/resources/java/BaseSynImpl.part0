@@ -133,6 +133,16 @@ public abstract class BaseSynImpl implements Syn {
         this.message.add(this.tmpLex.describeState() + " " + msg);
     }
     
+    protected void addExtMessages(List<String> msgs) {
+        for(String msg : msgs) {
+            this.message.add(this.tmpLex.describeState() + " " + msg);
+        }
+    }
+
+    protected void addPlainMessages(List<String> msgs) {
+        this.message.addAll(msgs);
+    }
+    
     @Override
     public List<String> getMessages() {
         return this.message;
@@ -169,6 +179,10 @@ public abstract class BaseSynImpl implements Syn {
         Token n = lex.next();
         Token prev = null;
         while(true) {
+            if(n.getType() == Type.COMMENT) {
+                n = lex.next();
+                continue;
+            }
             LrState cState = this.stack.peekFirst();
 
             if(this.verbose.L2) {
@@ -196,7 +210,7 @@ public abstract class BaseSynImpl implements Syn {
 
             if(TransitionType.SHIFT == newState.getType()) {
                 if(this.verbose.L0) {
-                    LOG.info("S[{},{}]", newState.getValue(), n.getValue());
+                    LOG.info("S[{},{},{}]", newState.getValue(), n.getValue(), newState.getTranslation());
                 }
 
                 LrState newTop = LrState.term(newState.getValue(), n.getValue()); 
@@ -265,22 +279,6 @@ public abstract class BaseSynImpl implements Syn {
         }
     }
 
-    private Token dropAndRestore(Lex lex, Predicate<Token> contiuation) {
-        Token n = Token.EOS;
-        while(lex.hasNext()) {
-            n = lex.next();
-            if(contiuation.test(n)) {
-                LrState top = this.stack.peekFirst();
-                int a = this.gsIndex.get(n.getValue()).intValue();
-                T newState = this.lrTable[a][top.getState()];
-                LOG.info("restore as {} {}", newState.getValue(), n.getValue());
-                this.stack.push(LrState.nTerm(newState.getValue(), n.getValue()));
-                return n;
-            }
-        }
-        return n;
-    }
-
     private Token restoreState(Lex lex, LrState cState, Token t, Token p) {
         String key = t.getGrammarSymbol() + cState.getState();
         if(this.verbose.L0) {
@@ -326,17 +324,38 @@ public abstract class BaseSynImpl implements Syn {
         return new DefaultErrorHandler(description, this.message);
     }
     
+    private ErrorHandler newHandler(String description, String ... consumeTill) {
+        return new DefaultErrorHandler(description, this.message, Arrays.asList(consumeTill));
+    }
+    
     private static class DefaultErrorHandler implements ErrorHandler {
         private final String description;
         private final List<String> link;
+        private final List<String> till;
         
         public DefaultErrorHandler(String description, List<String> link) {
             this.description = description;
             this.link = link;
+            this.till = Collections.emptyList();
         }
+
+        public DefaultErrorHandler(String description, List<String> link, List<String> till) {
+            this.description = description;
+            this.link = link;
+            this.till = till;
+        }
+
         @Override
         public Token restore(Lex lex, LrState cState, Token t) {
             link.add(lex.describeState() + this.description);
+            while(lex.hasNext()) {
+                Token n = lex.next();                
+                if(till.contains(n.getValue())) {
+                    break;
+                } else {
+                    n = lex.next();
+                }
+            }
             return lex.next();
         }
     }
