@@ -151,13 +151,13 @@ public abstract class BaseSynImpl implements Syn {
     @Override
     public boolean parse(Lex lex) {
         this.cleanup();
-        return this.parse(lex, false);
+        return this.parse(lex, false) && this.message.isEmpty();
     }
 
     @Override
     public boolean compile(Lex lex) {
         this.cleanup();
-        return this.parse(lex, true);
+        return this.parse(lex, true) && this.message.isEmpty();
     }
 
     @Override
@@ -215,7 +215,7 @@ public abstract class BaseSynImpl implements Syn {
 
                 LrState newTop = LrState.term(newState.getValue(), n.getValue()); 
                 this.stack.push(newTop);
-                if(newState.getTranslation() >= 0 && compile) {
+                if(compile && newState.getTranslation() >= 0) {
                     if(!this.atShift(newTop, newState.getTranslation())) {
                         prev = n;
                         n = this.restoreState(lex, cState, n, prev);
@@ -238,7 +238,7 @@ public abstract class BaseSynImpl implements Syn {
 
                 LrState[] body = this.reduceNth(reduceNum);
 
-                if(newState.getTranslation() >= 0 && compile) {
+                if(compile && newState.getTranslation() >= 0) {
                     if(!this.atReduce(body, newState.getTranslation())) {
                         n = this.restoreState(lex, cState, n, prev);
                         continue;
@@ -257,7 +257,7 @@ public abstract class BaseSynImpl implements Syn {
                     n = this.restoreState(lex, cState, n, prev);
                     continue;
                 }
-                if(newState.getTranslation() >= 0 && compile) {
+                if(compile && newState.getTranslation() >= 0) {
                     if(!this.atReduce(body, newState.getTranslation())) {
                         n = this.restoreState(lex, cState, n, prev);
                         continue;
