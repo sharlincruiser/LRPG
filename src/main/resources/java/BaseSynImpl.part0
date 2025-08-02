@@ -143,6 +143,13 @@ public abstract class BaseSynImpl implements Syn {
         this.message.addAll(msgs);
     }
     
+    protected String peek(int deep) { // 0 equals to peekFirst
+        if(deep >= this.stack.size()) {
+            return null;
+        }
+        return this.stack.get(deep).getSymbol();
+    }
+    
     @Override
     public List<String> getMessages() {
         return this.message;
@@ -271,7 +278,6 @@ public abstract class BaseSynImpl implements Syn {
                     this.tmpLex = null;
                     return true;
                 } else {
-                    this.addMessage("Fail");
                     this.tmpLex = null;
                     return false;
                 }
