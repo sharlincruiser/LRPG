@@ -1,4 +1,4 @@
 @FunctionalInterface
 public interface SDTFunc {
-    boolean call(LrState[] body);
+    boolean call(LrState[] body, Token lookahead);
 }

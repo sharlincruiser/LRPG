@@ -216,7 +216,10 @@ public class JavaWriter {
                      packageSynImpl + ".Translator"
                   });
         copyFile(parserFilePath, "LrState.java", "LrState.part0", packageSyn);
-        copyFile(parserFilePath, "SDTFunc.java", "SDTFunc.part0", packageSyn);
+        copyFile(parserFilePath, "SDTFunc.java", "SDTFunc.part0", packageSyn,
+                 new String[]{
+                     packageLex + ".Token"
+                 });
         copyFile(parserFilePathImpl, "BaseSynImpl.java", "BaseSynImpl.part0", packageSynImpl,
                  new String[]{
                      pack + ".VerboseLevel",
@@ -240,7 +243,8 @@ public class JavaWriter {
                         "Translator.java",
                         packageSynImpl,
                         new String[]{
-                            packageSyn+".*"
+                            packageSyn+".*",
+                            packageLex + ".Token"
                         });
     }
 
@@ -652,7 +656,7 @@ public class JavaWriter {
 
                 bw.write(
                     String.format(
-                        "    private boolean %s(LrState[] body) {\n%s\n    }\n",
+                        "    private boolean %s(LrState[] body, Token lookahead) {\n%s\n    }\n",
                         key,
                         code));
             }

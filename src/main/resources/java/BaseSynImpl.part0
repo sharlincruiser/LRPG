@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 public abstract class BaseSynImpl implements Syn {
     private static final Logger LOG = LoggerFactory.getLogger(BaseSynImpl.class);
     
-    protected abstract boolean atReduce(LrState[] body, int translation);
-    protected abstract boolean atShift(LrState prev, int translation);
+    protected abstract boolean atReduce(LrState[] body, Token lookahead, int translation);
+    protected abstract boolean atShift(LrState prev, Token lookahead, int translation);
     protected abstract void cleanup();
     protected abstract boolean validateResult();
     
@@ -222,13 +222,6 @@ public abstract class BaseSynImpl implements Syn {
 
                 LrState newTop = LrState.term(newState.getValue(), n.getValue()); 
                 this.stack.push(newTop);
-                if(compile && newState.getTranslation() >= 0) {
-                    if(!this.atShift(newTop, newState.getTranslation())) {
-                        prev = n;
-                        n = this.restoreState(lex, cState, n, prev);
-                        continue;
-                    }
-                }
 
                 if(lex.hasNext()) {
                     prev = n;
@@ -238,6 +231,13 @@ public abstract class BaseSynImpl implements Syn {
                     this.addMessage(lex.describeState());
                     return false;
                 }
+
+                if(compile && newState.getTranslation() >= 0) {
+                    if(!this.atShift(newTop, n, newState.getTranslation())) {
+                        n = this.restoreState(lex, cState, n, prev);
+                        continue;
+                    }
+                }
                 
             } else if(TransitionType.REDUCE == newState.getType()) {
                 int reduceNum = newState.getValue();
@@ -246,7 +246,7 @@ public abstract class BaseSynImpl implements Syn {
                 LrState[] body = this.reduceNth(reduceNum);
 
                 if(compile && newState.getTranslation() >= 0) {
-                    if(!this.atReduce(body, newState.getTranslation())) {
+                    if(!this.atReduce(body, n, newState.getTranslation())) {
                         n = this.restoreState(lex, cState, n, prev);
                         continue;
                     }
@@ -265,7 +265,7 @@ public abstract class BaseSynImpl implements Syn {
                     continue;
                 }
                 if(compile && newState.getTranslation() >= 0) {
-                    if(!this.atReduce(body, newState.getTranslation())) {
+                    if(!this.atReduce(body, n, newState.getTranslation())) {
                         n = this.restoreState(lex, cState, n, prev);
                         continue;
                     }

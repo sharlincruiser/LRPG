@@ -28,7 +28,7 @@ public class Translator extends BaseSynImpl {
     }
 
     @Override
-    protected boolean atShift(LrState prev, int translation) {
+    protected boolean atShift(LrState prev, Token lookahead, int translation) {
         if(this.verbose.L0) {
             LOG.info("    atShift({}, {})", prev.getSymbol(), translation);
         }
@@ -37,7 +37,7 @@ public class Translator extends BaseSynImpl {
         }
         this.tmp[0] = prev;
         try {
-            return this.sdtList[translation].call(this.tmp);
+            return this.sdtList[translation].call(this.tmp, lookahead);
         } catch(Exception exc) {
             LOG.error("Compilation error", exc);
             this.addExtMessage("Compilation error: "+exc.getMessage());
@@ -46,7 +46,7 @@ public class Translator extends BaseSynImpl {
     }
 
     @Override
-    protected boolean atReduce(LrState[] body, int translation) {
+    protected boolean atReduce(LrState[] body, Token lookahead, int translation) {
         if(this.verbose.L0) {
             LOG.info("    atReduce({}, {})", arrToSring(body), translation);
         }
@@ -56,7 +56,7 @@ public class Translator extends BaseSynImpl {
 
         boolean r = false;
         try {
-            r = this.sdtList[translation].call(body);
+            r = this.sdtList[translation].call(body, lookahead);
         } catch(Exception exc) {
             LOG.error("Compilation error", exc);
             this.addExtMessage("Compilation error: "+exc.getMessage());
